@@ -19,3 +19,16 @@ npm run feel   # measures turning, jump and speed
 Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js` the things on it · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
 The look and handling follow Snow Rider 3D. All models, code, sound and music here are original and made in code; nothing is taken from that game. Typeface: Open Sans (OFL).
+
+## On the Play Indie site
+
+The site is uploaded as a whole folder, so any upload that lacks these files removes the game from it. To add Sled Hill to a copy of the site folder:
+
+```
+npm run build
+node scripts/logo.mjs        # logo, saved as site/logo.svg
+node scripts/site-art.mjs    # pictures, staged in the real game
+python3 scripts/site.py path/to/site-folder   # needs Pillow
+```
+
+That writes `media/sled-hill/`, `sled-hill/` and the homepage entry.

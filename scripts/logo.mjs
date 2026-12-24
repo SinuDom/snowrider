@@ -1,0 +1,15 @@
+// Draws the logo in the Play Indie stripes. The I is a pine and the last L runs off downhill like the nose of the sled.
+import { writeFileSync } from "node:fs"; import { browser, srv } from "./lib.mjs";
+const RINGS = [["#28160f", 67], ["#b83432", 55], ["#d86129", 41], ["#e0a93a", 27], ["#f5e6c3", 14]], W = 930, H = 590;
+const S = "M112 40C104 12 78 0 56 0C22 0 4 20 4 46C4 76 32 84 58 91C92 100 114 112 114 140C114 168 90 182 58 182C28 182 8 168 0 142", D = "M0 0V180H36C94 180 122 140 122 90C122 40 94 0 36 0Z";
+const letters = [ // path, x, y, turn
+  [S, 46, 62, -5], ["M0 0V180H88", 228, 48, 3], ["M94 0H0V180H94M0 90H78", 382, 60, -2], [D, 545, 78, 5],
+  ["M0 0V180M112 0V180M0 90H112", 150, 316, -3], ["M0 0V180H84", 456, 336, 3], ["M0 0V132C0 168 14 180 48 180H176C222 180 240 150 230 122C222 100 196 100 190 120", 604, 346, 6]];
+const place = ([, x, y, r]) => `translate(${x} ${y}) rotate(${r} 60 90)`, line = (l, c, w) => `<path d="${l[0]}" transform="${place(l)}" stroke="${c}" stroke-width="${w}"/>`;
+const tree = "translate(360 398) rotate(4)", layer = (y, w, h, dip) => `M0 ${y}L${w} ${y + h}Q${w * 0.72} ${y + h + dip} ${w * 0.4} ${y + h - 2}Q0 ${y + h + dip * 1.5} ${-w * 0.4} ${y + h - 2}Q${-w * 0.72} ${y + h + dip} ${-w} ${y + h}Z`;
+const body = `<path d="M-13 70H13V108H-13Z"/><path d="${layer(-10, 60, 92, 10)}"/><path d="${layer(-60, 48, 84, 9)}"/><path d="${layer(-106, 35, 74, 8)}"/>`;
+const snow = (y, w, h) => `<path fill="#f5e6c3" d="M0 ${y}L${w} ${y + h}Q${w * 0.6} ${y + h + 12} ${w * 0.32} ${y + h - 3}Q${w * 0.05} ${y + h + 15} ${-w * 0.3} ${y + h - 4}Q${-w * 0.62} ${y + h + 9} ${-w} ${y + h}Z"/>`;
+const shadow = []; for (let i = 19; i > 0; i -= 1) shadow.push(`<g transform="translate(${i} ${i})">${letters.map((l) => line(l, "#130605", 67)).join("")}<g transform="${tree}" fill="#130605" stroke="#130605" stroke-width="14" stroke-linejoin="round">${body}</g></g>`);
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${shadow.join("")}${letters.map((l) => `<g>${RINGS.map(([c, w]) => line(l, c, w)).join("")}</g>`).join("")}</g>
+<g transform="${tree}"><g fill="#28160f" stroke="#28160f" stroke-width="14" stroke-linejoin="round">${body}</g><path d="M-12 70H12V106H-12Z" fill="#8a5636"/><path d="M2 70H12V106H2Z" fill="#6d4028"/>${[[-10, 60, 92, 10], [-60, 48, 84, 9], [-106, 35, 74, 8]].map(([y, w, h, d]) => `<path d="${layer(y, w, h, d)}" fill="#2c7f70"/><path d="M0 ${y}L${w} ${y + h}Q${w * 0.72} ${y + h + d} ${w * 0.4} ${y + h - 2}L${w * 0.16} ${y + h + 3}Z" fill="#1f5f57"/>${snow(y, w * 0.56, h * 0.52)}`).join("")}</g></svg>`;
+writeFileSync("site/logo.svg", svg); const p = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })).newPage(); await p.setContent(`<body style="margin:0;background:transparent">${svg}`); await p.screenshot({ path: ".shots/logo.png", omitBackground: true }); await browser.close(); srv.close();
