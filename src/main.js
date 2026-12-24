@@ -1,225 +1,104 @@
 import * as THREE from "three";
-import { NAMES, World } from "./world.js";
-import { GEYSER, GRAVITY, HALF, EDGE, bend, centre, heading, speedAt } from "./track.js";
-import { Tub } from "./tub.js";
-import { TUBS } from "./props.js";
-import { Sky } from "./look.js";
-import { Dust } from "./dust.js";
+import { Course, NAME, speedAt } from "./course.js";
+import { bend, centre, chasmAt, features, heading, height, iceAt, width } from "./ground.js";
+import { Fx } from "./fx.js";
+import { Scenery } from "./scenery.js";
+import { Sled } from "./sled.js";
+import { Snow } from "./snow.js";
+import { Post } from "./post.js";
+import { U, bakeNoise, setTime } from "./light.js";
+import { makeSky } from "./sky.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
+const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location.search), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, G = 32;
+const store = { get() { try { return JSON.parse(localStorage.getItem("down-by-dark")) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem("down-by-dark", JSON.stringify(v)); } catch { /* private window */ } } }, save = { best: 0, runs: 0, sound: true, ...store.get() };
+let R; try { R = new THREE.WebGLRenderer({ canvas: $("view"), antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: debug }); } catch { document.body.className = "broken"; throw new Error("WebGL is not available"); }
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false; bakeNoise(); setTime(0);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(82, 1, 0.12, 620), sun = new THREE.DirectionalLight("#fff", 1), post = new Post(R), sky = makeSky(scene), snow = new Snow(scene), scenery = new Scenery(scene), course = new Course(scenery), sled = new Sled(scene), fx = new Fx(scene);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 34, bottom: -34, near: 1, far: 260 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06; scene.add(sun, sun.target);
+let ratio = Math.min(devicePixelRatio || 1, 1.5), wide = 1; function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); post.size(w * ratio, h * ratio); cam.aspect = wide = w / h; cam.updateProjectionMatrix(); } addEventListener("resize", size); size();
 
-const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location.search), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FOAM = 12; // bars of soap for one foam shield
-const store = { get() { try { return JSON.parse(localStorage.getItem("slippery-slope")) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem("slippery-slope", JSON.stringify(v)); } catch { /* private window */ } } };
-const save = { best: 0, soap: 0, runs: 0, tub: "avocado", sound: true, ...store.get() };
-
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: debug }); }
-catch { document.body.className = "broken"; throw new Error("WebGL is not available"); }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, 0.08, 420);
-const sky = new Sky(scene), world = new World(scene), tub = new Tub(scene), dust = new Dust(scene);
-let ratio = Math.min(devicePixelRatio || 1, 2), wide = 1, H = 800;
-function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; wide = w / h; H = h * ratio; }
-addEventListener("resize", size); size();
-
-/* ---------- state ---------- */
-const P = { s: 0, u: 0, y: 0, v: 0, vu: 0, vy: 0, air: false, steer: 0, coyote: 0, want: 0, soap: 0, fill: 0, shield: false, safe: 0, combo: 0, comboT: 0, airT: 0, big: false, launched: 0, shaves: 0 };
-let mode = "title", time = 0, t0 = 0, shake = 0, cause = "", endT = 0, skyTo = 0, look = 0, camY = 0, blend = 0, tilt = 0, auto = false, slow = 1;
-const eye = new THREE.Vector3(), aim = new THREE.Vector3(), eye2 = new THREE.Vector3(), aim2 = new THREE.Vector3();
-
-function begin(seed = (Math.random() * 1e9) | 0) {
-  world.reset(seed); tub.reset(); dust.clear();
-  Object.assign(P, { s: 0, u: 0, v: 0, vu: 0, vy: 0, air: false, steer: 0, coyote: 0, want: 0, soap: 0, fill: 0, shield: false, safe: 0, combo: 0, comboT: 0, airT: 0, shaves: 0 });
-  P.y = world.track.ground(0, 0); skyTo = 0; sky.set(0); camY = P.y; slow = 1; cause = "";
-}
-function title() { mode = "title"; begin(7); blend = 0; ui(); sound.mood(0.3); }
-function play() { sound.start(); if (mode !== "title") { begin(); blend = 1; } else { const s = (Math.random() * 1e9) | 0; begin(s); blend = 0; } mode = "ride"; t0 = time; P.v = 7; sound.mood(0.3); ui(); $("view").focus({ preventScroll: true }); if (!save.runs) say("Steer with ← →  Jump with space", 4, "hint"); }
-function pause(v = mode === "ride") { if (v && mode === "ride") { mode = "pause"; sound.hush(); sound.mood(0.1); } else if (!v && mode === "pause") { mode = "ride"; sound.mood(0.3); } ui(); }
+const P = {}, vel = new THREE.Vector3(), eye = new THREE.Vector3(), rot = new THREE.Euler(0, 0, 0, "YXZ");
+let mode = "title", time = 0, day = 0, shake = 0, kick = 0, slow = 1, endT = 0, cause = "", fade = 0, hurt = 0, auto = false, intro = 0, roll = 0, yaw = 0, pitch = 0, bob = 0, fall = { r: 0, y: 0 };
+function begin(seed = (Math.random() * 1e9) | 0) { course.reset(seed); sled.reset(); fx.clear(); Object.assign(P, { s: 0, u: 0, y: height(0, 0), v: 0, w: 0, vy: 0, a: 0, air: false, airT: 0, coyote: 0, want: 0, light: 1, embers: 0, chain: 0, chainT: 0, near: 0, bump: 0 }); day = 0; setTime(0); slow = 1; hurt = 0; shake = kick = 0; endT = 0; yaw = -heading(0); roll = 0; pitch = -0.2; bob = 0; }
+function title() { mode = "title"; begin(3); intro = 0; ui(); }
+function play() { sound.start(); const first = mode === "title"; begin(); if (!first) { intro = 1; fade = 0.15; } mode = "ride"; P.v = first ? 8 : 17; ui(); $("view").focus({ preventScroll: true }); if (!save.runs) tip(matchMedia("(pointer: coarse)").matches ? "Drag to steer. Tap to jump." : "← → to steer. Space to jump."); }
+function pause(v = mode === "ride") { if (v && mode === "ride") { mode = "pause"; sound.hush(); } else if (!v && mode === "pause") mode = "ride"; ui(); }
 
 /* ---------- riding ---------- */
 function ride(dt) {
-  const k = world.track, zone = k.zoneAt(P.s), ice = zone.ice && P.s > zone.from + 20 && P.s < zone.to - 14;
   if (auto) pilot();
-  const push = clamp(input.x, -1, 1); P.steer = damp(P.steer, push, 14, dt);
-  P.v = damp(P.v, speedAt(P.s), P.s < 60 ? 1.1 : 0.7, dt);
-  const s0 = P.s; P.s += P.v * dt;
-  // Sideways: skis carve, ice slides, banks push you back to the middle.
-  const grip = P.air ? 1.6 : ice ? 2.1 : 7, reach = 9 + P.v * 0.17, a = Math.abs(P.u) - HALF;
-  P.vu = damp(P.vu, push * reach, grip, dt);
-  if (!P.air && a > 0) P.vu -= Math.sign(P.u) * a * 3.1 * dt;
-  P.vu -= bend(P.s) * P.v * P.v * 0.25 * dt; P.u += P.vu * dt;
-  if (Math.abs(P.u) > EDGE - 1) { P.u = Math.sign(P.u) * (EDGE - 1); P.vu *= -0.15; }
+  const push = clamp(input.x, -1, 1), ice = iceAt(P.s) > 0.6;
+  // Edges bite at once. Turning hard costs a little speed, letting it run wins it back.
+  P.a = damp(P.a, push, push === 0 ? 24 : Math.sign(push) !== Math.sign(P.a) ? 32 : 22, dt);
+  const slope = (height(P.u, P.s + 1, true) - height(P.u, P.s - 1, true)) / 2, goal = speedAt(P.s) - (slope + 0.22) * 26 - Math.abs(P.a) * 2.6; P.v = damp(P.v, goal, P.v < goal ? 0.75 : 0.5, dt); kick = Math.max(0, kick - dt * 1.4);
+  const grip = P.air ? 4 : ice ? 3.6 : push === 0 ? 20 : 15, reach = 7.6 + P.v * 0.17; P.w = damp(P.w, P.a * reach, grip, dt); P.w -= bend(P.s) * P.v * P.v * 0.22 * dt;
+  const wall = Math.abs(P.u) - width(P.s); if (!P.air && wall > 0) P.w -= Math.sign(P.u) * wall * 3 * dt;
+  const s0 = P.s; P.s += (P.v + kick * 5) * dt; P.u += P.w * dt;
+  P.want = Math.max(0, P.want - dt); P.coyote = P.air ? Math.max(0, P.coyote - dt) : 0.09;
+  const g = height(P.u, P.s), y = P.y + P.vy * dt - (G / 2) * dt * dt;
+  if (!P.air) { if (g < y - 0.03) { P.air = true; P.airT = 0; P.y = y; P.vy -= G * dt; } else { const nv = (g - P.y) / dt; P.bump = damp(P.bump, clamp((nv - P.vy) * 0.02, -0.3, 0.3), 20, dt); P.vy = clamp(nv, -30, 24); P.y = g; } }
+  else { P.airT += dt; P.vy -= G * dt; if (P.jumped && !input.jump && P.vy > P.rel) P.vy -= 45 * dt; P.y = y;
+    if (P.y <= g) { const base = height(P.u, P.s, true); if (chasmAt(P.s) && base - P.y > 0.9) return crash("the river", true); const hit = Math.max(0, (g - height(P.u, s0)) / dt - P.vy); P.air = false; P.jumped = false; P.y = g; P.vy = clamp((g - height(P.u, s0)) / dt, -30, 24); if (P.airT > 0.16) { const k = clamp(hit / 20, 0, 1); P.bump = -k * 0.42; shake = Math.max(shake, k * 0.7); sound.land(k); plume(10 + k * 46, 1.2 + k * 3.4); if (P.airT > 0.9) kick = Math.min(1.2, kick + 0.5); } } }
+  const hole = chasmAt(P.s); if (hole && P.y < height(P.u, P.s, true) - 1.1) return crash("the river", true);
+  if (P.want > 0 && (!P.air || P.coyote > 0)) { P.rel = slope * P.v; P.vy = Math.max(P.vy, P.rel) + 9.4; P.rel = P.vy - 6.5; P.air = P.jumped = true; P.airT = 0; P.y += 0.04; P.want = P.coyote = 0; sound.jump(); plume(9, 1.4); }
+  // Embers feed the lantern.
+  P.light = Math.max(0.16, P.light - dt * 0.022); P.chainT -= dt; if (P.chainT < 0) P.chain = 0;
+  for (const e of course.embers) if (e.on && Math.abs(e.s - P.s) < 1.7 && Math.abs(e.u - P.u) < 1.35 && Math.abs(e.y - P.y - 0.7) < 1.7) { e.on = false; P.embers++; P.light = Math.min(1.25, P.light + 0.05); sound.ember(P.chain++); P.chainT = 1.2; }
+  for (const o of course.solid) { const ds = o.s - P.s; if (ds > 5 || ds < -5) continue; const du = Math.abs(o.u - P.u) - o.w - 0.34;
+    if (du < 0 && Math.abs(ds) < o.d + 0.75 && P.y - o.y < o.h) return crash(NAME[o.kind]);
+    if (!o.past && ds < 0.2) { o.past = true; if (du < 3.2) { const n = 1 - du / 3.2; sound.pass(Math.sign(o.u - P.u) * 0.85, clamp(n, 0, 1)); if (du < 0.7 && P.v > 20) { P.near++; kick = Math.min(1.2, kick + 0.45); shake = Math.max(shake, 0.28); $("near").classList.remove("on"); void $("near").offsetWidth; $("near").classList.add("on"); } } } }
+}
+function pilot() { const s = P.s, v = P.v, line = course.safe(s + v * 0.35); let bu = line, best = 1e9; for (let u = -10; u <= 10; u += 0.4) { let c = Math.abs(u - line) + Math.abs(u - P.u) * 0.25; if (Math.abs(u) > width(s + v * 0.4) - 0.5) c += 30; for (const o of course.solid) { const t = (o.s - s) / v; if (t < -0.03 || t > 1.4 || o.hop) continue; const at = lerp(P.u, u, Math.min(1, t / 0.38)); if (Math.abs(at - o.u) < o.w + 0.75) c += 70 * (1.5 - t); } if (c < best) { best = c; bu = u; } } input.x = clamp((bu - P.u) * 0.75 - P.w * 0.05, -1, 1); const ch = features.find((f) => f.t === 2 && f.a > s && f.a - s < v * 0.1 + 1), lg = course.solid.find((o) => o.hop && o.s > s + 1 && o.s - s < v * 0.24 && Math.abs(o.u - P.u) < o.w + 1); if ((ch || lg) && !P.air) P.want = 0.05; input.jump = P.air; }
+function crash(what, wet = false) { if (mode !== "ride") return; mode = "over"; endT = 0; cause = what; slow = 0.22; shake = 1.3; hurt = 1; input.x = 0; sled.break({ x: P.w + heading(P.s) * P.v, z: -P.v }); wet ? sound.fall() : sound.crash(); sound.hush(0.5); plume(70, 6); fall = { r: (Math.random() < 0.5 ? -1 : 1) * 0.32, y: 0, wet, s: P.s, u: P.u, v: wet ? 7 : P.v * 0.2, h: eye.y - height(P.u, P.s, true) }; const m = Math.floor(P.s); save.runs++; const rec = m > save.best && save.runs > 1; save.best = Math.max(save.best, m); store.set(save); $("why").textContent = `You hit ${what}.`; if (wet) $("why").textContent = "You went into the river."; $("far").textContent = m; $("best").textContent = rec ? "Your furthest yet" : `Furthest ${save.best} m`; ui(); }
 
-  // Up and down.
-  P.want = Math.max(0, P.want - dt); P.coyote = P.air ? Math.max(0, P.coyote - dt) : 0.1; P.safe = Math.max(0, P.safe - dt);
-  const g = k.ground(P.u, P.s), before = k.ground(P.u, s0), lipVy = P.vy;
-  const fall = P.vy - GRAVITY * dt, y = P.y + (P.air ? (P.vy + fall) / 2 * dt : P.vy * dt - GRAVITY * dt * dt);
-  if (!P.air) {
-    if (g === null || g < y - 0.16) { P.air = true; P.airT = 0; P.top = P.y; P.vy = clamp(lipVy, -20, 16); P.y += P.vy * dt; }
-    else { P.vy = clamp((g - (before ?? g)) / dt, -26, 17); P.y = g; }
+/* ---------- powder ---------- */
+const r1 = () => Math.random() - 0.5;
+function plume(n, p) { const q = sled.root.position; for (let i = 0; i < n; i++) fx.puff(q.x + r1() * 1.4, q.y + 0.1, q.z - 0.8 + r1() * 1.6, r1() * p * 2.4, Math.random() * p, -P.v * (0.55 + Math.random() * 0.4), 0.25 + Math.random() * 0.5, 0.5 + Math.random() * 0.6, 0.3 + Math.random() * 0.25, 1.8, 4); }
+function spray(dt) { const q = sled.root.position, c = P.a, h = Math.abs(c), base = P.v / 45; for (let n = dt * (26 * base + h * 165); n > 0; n--) { if (Math.random() > n) break; const k = h > 0.15 ? -Math.sign(c) : r1() > 0 ? 1 : -1, z = Math.random(); fx.puff(q.x + k * 0.42, q.y + 0.06, q.z - 1.15 + z * 1.5, k * (0.8 + h * (4 + Math.random() * 5.5)), 0.5 + h * (1 + Math.random() * 2.8), -P.v * (0.86 - h * 0.14) + r1() * 3, 0.12 + Math.random() * (0.16 + h * 0.34), 0.35 + Math.random() * 0.45, 0.16 + h * 0.3, 1.1 + h * 1.4, 5); } }
+
+/* ---------- each frame ---------- */
+const spot = (u, s) => height(u, s, false);
+function step(real) {
+  if (mode === "pause") return; time += real; U.uTime.value = time; const dt = real * slow;
+  if (mode === "ride") { intro = Math.min(1, intro + real / 1.1); const n = Math.ceil(dt / 0.006); for (let i = 0; i < n && mode === "ride"; i++) ride(dt / n); }
+  const hd = heading(P.s), x = centre(P.s) + P.u, z = -P.s, sl = (spot(P.u, P.s + 0.9) - spot(P.u, P.s - 0.9)) / 1.8, side = (spot(P.u + 0.4, P.s) - spot(P.u - 0.4, P.s)) / 0.8;
+  if (mode !== "over") {
+    const q = sled.root, yw = -Math.atan(hd) - Math.atan2(P.w, P.v + 9) * 0.85; q.position.set(x, P.y, z); q.rotation.y = yw; q.rotation.x = damp(q.rotation.x, P.air ? clamp(Math.atan2(P.vy, P.v + 4), -0.5, 0.5) * 0.7 : Math.atan(sl), P.air ? 5 : 26, real); q.rotation.z = damp(q.rotation.z, (P.air ? 0 : Math.atan(side) * 0.8) - P.a * 0.13, 15, real);
+    vel.set((P.w + hd * P.v), P.vy, -P.v); sled.sway(Math.min(real, 0.03), -P.a * 26 + Math.sin(time * 23) * 3 * (P.v / 40), P.bump * 160 + Math.sin(time * 31) * 3 * (P.v / 40)); if (mode === "ride" && !P.air) spray(dt);
+    // The camera is your head: it leads the turn, leans in, and takes the knocks.
+    yaw = damp(yaw, -Math.atan(hd) - Math.atan2(P.w, P.v + 6) * 0.62, 13, real); roll = damp(roll, -P.a * (P.air ? 0.07 : 0.15) * (calm ? 0.3 : 1), 11, real); pitch = damp(pitch, Math.atan(sl) * 0.75 - 0.075 + (P.air ? clamp(P.vy * 0.007, -0.13, 0.06) : 0), P.air ? 5 : 9, real); bob = damp(bob, clamp(P.bump, -0.42, 0.25), 17, real); P.bump = damp(P.bump, 0, 9, real);
+    eye.set(x + Math.sin(-yaw) * -0.25 - P.a * 0.12, P.y + 1.3 + bob, z + 0.32);
+    if (intro < 1) { const e = 1 - intro * intro * (3 - 2 * intro), w = time * 0.1; eye.x -= e * (1.9 + Math.sin(w) * 0.15); eye.y += e * (0.02 + Math.sin(w * 1.7) * 0.05); eye.z += e * 2.3; rot.set(pitch + e * 0.1, yaw - e * (wide < 1 ? 0.5 : 0.12), roll); } else rot.set(pitch, yaw, roll);
   } else {
-    P.vy = fall; if (!input.jump && P.launched > 0 && P.vy > P.launched * 0.5) P.vy -= 26 * dt;
-    P.airT += dt; P.y = y; P.top = Math.max(P.top, y);
-    if (g !== null && P.y <= g) {
-      if (P.y < g - 1.15 && P.inGap) return crash(P.inGap.deck ? "the far side" : "the ice");
-      const hit = clamp((g - before) / dt - P.vy, 0, 30); P.air = false; P.y = g; P.launched = 0; tub.squash = clamp(hit / 16, 0.15, 1.1); shake = Math.max(shake, hit * 0.012); sound.land(clamp(hit / 26, 0, 1)); splat(hit);
-      if (P.airT > 1.45) { say(P.airT > 1.9 ? "Enormous air" : "Big air"); gain(3); if (P.airT > 1.7) sound.quack(); }
-      P.vy = clamp((g - (before ?? g)) / dt, -26, 17);
-    }
+    // Thrown clear: slow motion, a roll, then lying in the snow looking at what is left.
+    endT += real; slow = endT < 0.45 ? 0.22 : damp(slow, 1, 3, real); hurt = damp(hurt, 0.35, 1.2, real); fall.s += fall.v * dt; fall.v = damp(fall.v, 0, 1.6, dt); fall.h = damp(fall.h, fall.wet ? -3 : 0.85, fall.wet ? 0.7 : 3, dt); sled.scatter(dt, (X, S) => height(X - centre(S), S)); eye.set(centre(fall.s) + fall.u, height(fall.u, fall.s, fall.wet) + fall.h, -fall.s + 2.2); rot.set(damp(rot.x, -0.12, 2, real), damp(rot.y, yaw, 2, real), damp(rot.z, fall.r, 1.8, dt)); vel.set(0, 0, 0); if (endT > 0.35) $("over").classList.add("in");
   }
-  P.inGap = k.gapAt(P.s) || (P.air ? P.inGap : null); if (!P.air) P.inGap = null;
-  const here = k.gapAt(P.s); if (here && P.y < k.base(here.from) - (here.deck ? 5 : 1.5)) return crash(here.deck ? "the gorge" : "the lake", !here.deck);
-  if (P.want > 0 && (!P.air || P.coyote > 0)) { P.vy = Math.max(P.vy, k.slope(P.s) * P.v) + 9.4; P.launched = P.vy; P.air = true; P.airT = 0; P.top = P.y; P.y += 0.05; P.want = P.coyote = 0; sound.jump(); puffs(8, 2.4); }
-
-  for (const v of world.vents) if (!v.done && P.s > v.s - v.r && P.s < v.s + v.r && Math.abs(P.u - v.u) < v.r && P.y < k.base(v.s) + 1.6) { v.done = true; P.vy = k.slope(P.s) * P.v + GEYSER; P.air = true; P.airT = 0; P.launched = 0; P.y += 0.1; P.top = P.y; sound.geyser(); shake = 0.35; const q = tub.root.position; dust.burst(q.x, q.y, q.z, 40, 7, { size: 0.9, life: 1.1, grow: 1.4, alpha: 0.55, pull: -2 }, -P.v * 0.6); }
-  for (const q of world.gates) if (!q.done && P.s >= q.s) { q.done = true; if (q.slalom) { if (Math.abs(P.u - q.u) < q.w) { gain(1); sound.close(); } } else { say(q.z.name, 1.5, "zone"); sound.gate(); if (q.z.n && q.z.n % 2 === 0) skyTo++; } }
-
-  // Soap.
-  P.comboT -= dt; if (P.comboT <= 0) P.combo = 0;
-  for (const b of world.soaps) if (b.item.on && Math.abs(b.s - P.s) < 1.9 && Math.abs(b.u - P.u) < 1.55 && Math.abs(b.y - (P.y + 0.9)) < 1.9) { b.item.on = false; world.pools.touch(b.item); sound.soap(P.combo++); P.comboT = 1.1; gain(1); const w = b.item; dust.burst(w.x, w.y, w.z, 7, 3, { size: 0.16, life: 0.5, pull: 3 }, -P.v); }
-
-  // Things that hurt.
-  for (const o of world.solid) {
-    if (o.gone || Math.abs(o.s - P.s) > 6) continue;
-    const du = Math.abs(o.u - P.u) - o.w - 0.62, ds = Math.abs(o.s - P.s) - o.d - 1.05, up = P.y - (o.item.y - (o.lift || 0));
-    if (du < 0 && ds < 0 && up < o.h * 0.88) {
-      if (P.safe > 0 || P.shield) { if (P.shield) { P.shield = false; P.fill = 0; P.safe = 1.3; sound.pop(); shake = 0.5; say("Saved by the foam"); const q = tub.root.position; dust.burst(q.x, q.y + 1, q.z - 1, 60, 8, { size: 0.35, life: 1 }, -P.v * 0.8); } o.gone = true; o.item.on = false; world.pools.touch(o.item); dust.burst(o.item.x, o.item.y + 1, o.item.z, 26, 7, { size: 0.45, life: 0.9 }, -P.v * 0.5); continue; }
-      return crash(NAMES[o.kind]);
-    }
-    if (!o.passed && P.s > o.s + o.d + 0.6) { o.passed = true; if (P.safe <= 0 && P.v > 15 && du < 0.75) { P.shaves++; say("Close shave"); sound.close(); gain(1); } }
-  }
-  if (!P.air) spray(dt, push, ice);
-  sound.ride(P.v, !P.air, P.steer, ice);
+  shake = Math.max(0, shake - real * 2.4); const j = calm ? 0 : shake * shake, rum = calm || P.air || mode !== "ride" ? 0 : smooth(18, 50, P.v); cam.position.copy(eye); cam.position.y += Math.sin(time * 61) * (j * 0.06 + rum * 0.006); cam.rotation.set(rot.x + Math.sin(time * 53) * (j * 0.018 + rum * 0.0012), rot.y + Math.sin(time * 47 + 2) * j * 0.014, rot.z + Math.sin(time * 41 + 1) * (j * 0.03 + rum * 0.0016), "YXZ");
+  const boost = clamp(kick, 0, 1.2), fv = lerp(72, 93, smooth(12, 50, P.v)) + boost * 7, f = wide < 1 ? Math.min(112, fv * lerp(1.22, 1, wide)) : fv; cam.fov = damp(cam.fov, mode === "ride" ? f : mode === "over" ? 74 : wide < 1 ? 80 : 66, 5, real); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.uEye.value.copy(cam.position);
+  if (mode === "ride") day = P.s / 900; const d = setTime(day), pow = (0.35 + P.light) * (0.1 + d.dark * 1.65) * (0.93 + 0.07 * Math.sin(time * 17) * Math.sin(time * 7.3)) * (mode === "over" ? Math.max(0.12, 1 - endT * 0.5) : 1); sled.flame(U.uLamp.value); U.uLampCol.value.setRGB(1, 0.5, 0.17).multiplyScalar(pow * 4.2);
+  course.update(P.s); snow.update(P.s); scenery.sort(P.s); scenery.leaf.uniforms.uTimeV.value = time; fx.update(dt || 1e-4, course.embers, time, P.s, vel); if (mode === "ride") sound.ride(P.v, P.air, P.a, iceAt(P.s) > 0.6, d.dark);
+  // Light follows in whole texels, so shadow edges hold still.
+  const k = U.uKeyDir.value, tx = cam.position.x + Math.sin(-yaw) * 20, tz = cam.position.z - 22, ty = height(P.u, P.s + 20, true); sun.target.position.set(Math.round(tx * 2) / 2, Math.round(ty * 2) / 2, Math.round(tz * 2) / 2); sun.position.copy(sun.target.position).addScaledVector(k, 130); fade = Math.min(1, fade + real * 3.2);
+  const m = Math.floor(P.s); if (m !== shown) { shown = m; $("m").textContent = m; }
 }
-function gain(n) { P.soap += n; if (!P.shield) { P.fill += n; if (P.fill >= FOAM) { P.fill = FOAM; P.shield = true; sound.shield(); say("Foam shield ready"); } } bump(); }
-function pilot() { // for tests: look ahead, pick the clearest line, jump the gaps
-  const s = P.s, line = world.safe(s + P.v * 0.4); let bestU = line, best = 1e9;
-  for (let u = -9.5; u <= 9.5; u += 0.5) {
-    let c = Math.abs(u - line) * 1.2 + Math.abs(u - P.u) * 0.3;
-    for (const o of world.solid) { if (o.gone) continue; const m = world.movers.find((q) => q.o === o), t = (o.s - s) / (P.v - (m?.type === "chair" ? m.v : 0)); if (t < -0.08 || t > 1.5) continue; const ou = o.u + (m?.type === "goat" ? m.v * t : 0), at = lerp(P.u, u, Math.min(1, t / 0.5)); if (Math.abs(at - ou) < o.w + 1) c += 60 * (1.6 - t); }
-    if (c < best) { best = c; bestU = u; }
-  }
-  input.x = clamp((bestU - P.u) * 0.6 - P.vu * 0.04, -1, 1); input.jump = P.air;
-  const g = world.track.gaps.find((q) => q.from > s && q.from - s < P.v * 0.16 + 1); if (g && !world.track.bridgeAt(g, P.u) && !P.air) P.want = 0.1;
-}
-function crash(what, wet = false) {
-  if (mode !== "ride") return; mode = "crash"; endT = 0; cause = what; slow = 0.35; shake = 1; P.air = false;
-  const hd = heading(P.s), vel = { x: P.vu + hd * P.v, z: -P.v }, q = tub.root.position; crash.wet = wet; crash.deep = what === "the gorge"; crash.at = q.clone();
-  tub.smash(vel, wet); wet ? sound.splash() : sound.crash(); if (crash.deep) sound.quack(); sound.hush(); sound.mood(0.12);
-  dust.burst(q.x, q.y + 0.8, q.z - 1, 90, 9, { size: 0.4, life: 1.3, color: wet ? [0.75, 0.93, 0.92] : [1, 0.97, 0.9] }, -4);
-  const m = Math.floor(P.s); save.runs++; crash.best = m > save.best && save.runs > 1; const had = save.soap; save.best = Math.max(save.best, m); save.soap += P.soap; crash.won = TUBS.find((t) => t.cost > had && t.cost <= save.soap); store.set(save);
-}
+let shown = -1; const draw = () => { R.info.reset(); post.render(scene, cam, { speed: mode === "ride" && !calm ? smooth(20, 50, P.v) * 0.8 + clamp(kick, 0, 1) * 0.5 : 0, time, hurt: mode === "over" ? hurt : 0, fade }); };
+let last = 0, prev = 0, raw = 0, cnt = 0; function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; raw += (now - prev) / 1000; prev = now; cnt++; if (raw > 0.8) { const fps = cnt / raw; if (fps < 50 && !document.hidden && ratio > 0.5) { ratio = Math.max(0.5, ratio * clamp(Math.sqrt(fps / 58), 0.6, 0.92)); if (ratio < 0.9 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } size(); } raw = cnt = 0; } step(dt); draw(); }
 
-/* ---------- effects ---------- */
-const puffs = (n, p) => { const q = tub.root.position; for (let i = 0; i < n; i++) dust.add(q.x + (Math.random() - 0.5) * 1.2, q.y + 0.1, q.z + Math.random(), (Math.random() - 0.5) * p * 2, Math.random() * p, -P.v * 0.7, { size: 0.26, life: 0.5 }); };
-function splat(hit) { const q = tub.root.position, n = Math.min(46, hit * 2); for (let i = 0; i < n; i++) { const k = Math.random() < 0.5 ? -1 : 1; dust.add(q.x + k * 0.6, q.y + 0.1, q.z - 0.6 + Math.random() * 1.6, k * (1.5 + Math.random() * 4), 1 + Math.random() * 3.5, -P.v * (0.75 + Math.random() * 0.25), { size: 0.18 + Math.random() * 0.3, life: 0.7 }); } if (hit > 9) for (let i = 0; i < 14; i++) dust.add(q.x + (Math.random() - 0.5), q.y + 1, q.z - 0.6, (Math.random() - 0.5) * 3, 2.5 + Math.random() * 2, -P.v, { size: 0.12, life: 0.8 }); }
-function spray(dt, push, ice) { const q = tub.root.position, rate = (ice ? 14 : 38) * dt * (P.v / 25) * (0.5 + Math.abs(P.steer) * 2.6); for (let n = rate; n > 0; n--) if (Math.random() < n) { const k = Math.random() < 0.5 - P.steer * 0.4 ? 1 : -1; dust.add(q.x + k * 0.72, q.y + 0.05, q.z - 1.2 + Math.random() * 1.4, k * (1.2 + Math.random() * 2.6), 0.8 + Math.random() * (1.4 + Math.abs(P.steer) * 2), -P.v * (0.62 + Math.random() * 0.25), { size: 0.09 + Math.random() * 0.17, life: 0.5, color: ice ? [0.85, 0.97, 0.97] : [1, 0.97, 0.9] }); } }
-function ambient(dt) {
-  const near = (s, d) => s > P.s - 6 && s < P.s + d;
-  for (const v of world.vents) if (near(v.s, 100)) { const i = v.item, strong = v.s - P.s < 45 || v.done; if (Math.random() < dt * (strong ? 40 : 14)) dust.add(i.x + (Math.random() - 0.5) * 0.9, i.y + 0.3, i.z, (Math.random() - 0.5) * 0.7, strong ? 6 + Math.random() * 4 : 1.5, 0, { size: 0.5, grow: 1.6, life: 1.0, alpha: 0.45, pull: 1.5 }); }
-  for (const v of world.steam) if (near(v.s, 90) && Math.random() < dt * 7) dust.add(centre(v.s) + v.u + (Math.random() - 0.5) * 3, world.track.base(v.s) + world.track.bank(v.u, v.s) + 0.4, -v.s + (Math.random() - 0.5) * 3, 0.3, 0.9 + Math.random(), 0, { size: 0.5, grow: 0.9, life: 1.5, alpha: 0.3, pull: 0 });
-  for (const g of world.guns) if (near(g.o.s, 90) && Math.random() < dt * 34) { const i = g.o.item; dust.add(i.x - g.k * 0.8, i.y + 2.2, i.z + 0.4, -g.k * (6 + Math.random() * 2), 4.5 + Math.random() * 1.5, 3, { size: 0.22, grow: 0.9, life: 1.3, alpha: 0.6, pull: 7 }); }
-}
-
-/* ---------- camera ---------- */
-function camera(dt) {
-  const hd = heading(P.s), x = centre(P.s) + P.u, z = -P.s, ground = world.track.slope(P.s);
-  if (mode === "crash" || mode === "over") {
-    const r = tub.rider.o.position, a = 0.75 + endT * 0.14, floor = world.track.base(-r.z) + world.track.bank(r.x - centre(-r.z), -r.z);
-    if (crash.wet || crash.deep) { eye.set(crash.at.x + Math.sin(a) * 5, world.track.base(P.s - 6) + 3.6, crash.at.z + 6.5); aim.set(crash.at.x, world.track.base(P.s) - (crash.deep ? Math.min(5, endT * 4) : 0.3), crash.at.z); }
-    else { eye.set(r.x + Math.sin(a) * 4.6, 0, r.z + Math.cos(a) * 4.9); const f2 = world.track.base(-eye.z) + world.track.bank(eye.x - centre(-eye.z), -eye.z); eye.y = Math.max(floor + 2.1, f2 + 1.4); aim.set(r.x, lerp(r.y, floor + 0.8, 0.5) - (wide < 1 ? 1.9 : 0), r.z); }
-    cam.position.x = damp(cam.position.x, eye.x, 3.2, dt); cam.position.y = damp(cam.position.y, eye.y, 3.2, dt); cam.position.z = damp(cam.position.z, eye.z, 3.2, dt);
-    look3.x = damp(look3.x, aim.x, 7, dt); look3.y = damp(look3.y, aim.y, 7, dt); look3.z = damp(look3.z, aim.z, 7, dt); cam.up.set(0, 1, 0); cam.lookAt(look3); setFov(62, dt, 3);
-  } else {
-    // In the bath: just behind the yeti's knees, looking over the taps.
-    const yaw = Math.atan(hd) * 0.9 + Math.atan2(P.vu, P.v + 8) * 0.34, y0 = P.y + 2.05 - tub.squash * 0.16;
-    look = damp(look, yaw, 9, dt); camY = P.air ? damp(camY, y0, 26, dt) : damp(camY, y0, 38, dt); if (Math.abs(camY - y0) > 0.7) camY = y0 + Math.sign(camY - y0) * 0.7;
-    tilt = damp(tilt, ground * 0.72 + (P.air ? clamp(P.vy * 0.006, -0.1, 0.05) : 0), 6, dt);
-    const bz = 0.62; eye.set(x - Math.sin(look) * bz * -1 * 0 + bz * -Math.sin(look), camY, z + bz * Math.cos(look));
-    const d = 10; aim.set(eye.x + Math.sin(look) * d, eye.y + (tilt - 0.07) * d, eye.z - Math.cos(look) * d);
-    let fov = lerp(70, 84, smooth(20, 50, P.v)) + (P.air ? 2 : 0);
-    if (blend < 1) {
-      // The title shot, which swings round into the ride.
-      const w = time * 0.12, shift = wide > 1 ? 1 : 0; eye2.set(x - shift * 0.9 + Math.sin(w) * 0.3, P.y + 1.75 + Math.sin(w * 1.3) * 0.1, z + 5.6); aim2.set(x - shift * 1.75, P.y + (wide > 1 ? 1.45 : 1.55), z); if (wide < 1) eye2.z += 1.9;
-      const b = blend * blend * (3 - 2 * blend), m = Math.sin(b * Math.PI);
-      eye.lerpVectors(eye2, eye, b); eye.y += m * 1.1; aim.lerpVectors(aim2, aim, smooth(0.15, 0.85, b)); fov = lerp(wide > 1 ? 50 : 62, fov, b);
-    }
-    cam.position.copy(eye); look3.copy(aim); cam.up.set(-tub.lean * 0.055, 1, 0); cam.lookAt(aim); setFov(fov, dt, blend < 1 ? 40 : 4);
-  }
-  shake = Math.max(0, shake - dt * 1.9); const q = calm ? 0 : shake * shake * 0.1 + (mode === "ride" && !P.air ? smooth(25, 50, P.v) * 0.005 : 0); cam.position.x += Math.sin(time * 71) * q; cam.position.y += Math.sin(time * 87 + 1) * q;
-}
-const look3 = new THREE.Vector3(); let fovNow = 60;
-function setFov(f, dt, k) { fovNow = damp(fovNow, f, k, dt); const v = wide < 1 ? clamp(fovNow * lerp(1.28, 1, wide), 0, 100) : fovNow; if (Math.abs(cam.fov - v) > 0.01 || cam.last !== wide) { cam.fov = v; cam.last = wide; cam.updateProjectionMatrix(); } }
-
-/* ---------- the loop ---------- */
-function step(dt) {
-  if (mode === "pause") return;
-  time += dt; const d = dt * slow;
-  if (mode === "title") { P.y = world.track.ground(P.u, P.s); }
-  if (mode === "ride") { blend = Math.min(1, blend + dt / 1.25); const n = Math.ceil(d / 0.0085); for (let i = 0; i < n && mode === "ride"; i++) ride(d / n); }
-  if (mode === "ride" || mode === "title") {
-    const hd = heading(P.s), r = tub.root; r.position.set(centre(P.s) + P.u, P.y, -P.s);
-    const e = 0.5, tr = world.track, roll = P.air ? 0 : Math.atan((tr.bank(P.u + e, P.s) - tr.bank(P.u - e, P.s)) / (2 * e)), pitch = P.air ? clamp(P.vy / Math.max(P.v, 12), -0.5, 0.45) * 0.55 : Math.atan(tr.slope(P.s) + (P.launched ? 0 : rampSlope()));
-    r.rotation.order = "YXZ"; r.rotation.set(damp(r.rotation.x, pitch, 14, dt), -Math.atan(hd) - Math.atan2(P.vu, P.v + 10) * 0.55 - (1 - smooth(0, 0.75, blend)) * 2.55, damp(r.rotation.z, roll * 0.8, 12, dt));
-    tub.pose({ air: P.air, vy: P.vy, steer: P.steer, fill: P.fill / FOAM, shield: P.shield, time, inside: blend > 0.72 }, dt); tub.yeti.visible = blend < 0.62;
-  } else {
-    endT += dt; slow = damp(slow, 1, 2.2, dt);
-    tub.tumble(d, (x, s) => { const u = x - centre(s); return world.track.gapAt(s) ? null : world.track.base(s) + world.track.bank(u, s); }, crash.wet && endT < 0.01);
-    const rd = tub.rider; if (rd.landed && !rd.puffed) { rd.puffed = true; const p = rd.o.position; dust.burst(p.x, p.y - 0.7, p.z, 40, 5, { size: 0.4, life: 1 }); sound.land(0.8); }
-    if (mode === "crash" && endT > 1.7) { mode = "over"; result(); }
-  }
-  sky.set(damp(sky.phase, skyTo, 0.35, dt)); world.update(P.s, d || 0.0001); ambient(d); camera(dt); sky.follow(cam, tub.root.position, time); dust.update(d, cam, time, H); hud();
-}
-const rampSlope = () => { for (const r of world.track.ramps) if (P.s > r.s0 && P.s < r.s1 && Math.abs(P.u - r.u) < r.w) return (r.rise * 1.35 * Math.pow((P.s - r.s0) / 7, 0.35)) / 7; return 0; };
-let last = 0, acc = 0, frames = 0;
-function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-  // If the machine cannot keep up, draw fewer pixels.
-  acc += dt; if (++frames === 90) { const fps = frames / acc; if (fps < 45 && ratio > 0.75 && !document.hidden) { ratio = Math.max(0.75, ratio * 0.8); size(); } acc = frames = 0; }
-  step(dt); renderer.render(scene, cam);
-}
-
-/* ---------- input ---------- */
-const input = { x: 0, jump: false }, keys = new Set(), LEFT = ["ArrowLeft", "KeyA"], RIGHT = ["ArrowRight", "KeyD"], JUMP = ["Space", "ArrowUp", "KeyW"];
-const steer = () => { input.x = (RIGHT.some((k) => keys.has(k)) ? 1 : 0) - (LEFT.some((k) => keys.has(k)) ? 1 : 0); };
-const hop = () => { P.want = 0.14; input.jump = true; };
-addEventListener("keydown", (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
-  const go = JUMP.includes(e.code) || e.code === "Enter";
-  if ([...LEFT, ...RIGHT, ...JUMP, "ArrowDown"].includes(e.code)) e.preventDefault();
-  if (e.repeat) return;
-  if (e.code === "KeyM") return mute();
-  if (mode === "ride") { keys.add(e.code); steer(); if (JUMP.includes(e.code)) hop(); if (e.code === "Escape" || e.code === "KeyP") pause(true); }
-  else if (mode === "pause") { if (go || e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); pause(false); } }
-  else if (mode === "title" || (mode === "over" && endT > 2)) { if (go && !(e.target instanceof HTMLButtonElement && e.target !== $("play") && e.target !== $("again"))) { e.preventDefault(); play(); } else if (mode === "over" && e.code === "Escape") title(); }
-});
+/* ---------- controls ---------- */
+const input = { x: 0, jump: false }, keys = new Set(), LEFT = ["ArrowLeft", "KeyA"], RIGHT = ["ArrowRight", "KeyD"], JUMP = ["Space", "ArrowUp", "KeyW"]; let lastDir = 0;
+const steer = () => { const l = LEFT.some((k) => keys.has(k)), r = RIGHT.some((k) => keys.has(k)); input.x = l && r ? lastDir : r ? 1 : l ? -1 : 0; }, hop = () => { P.want = 0.12; input.jump = true; }, ready = () => mode === "title" || (mode === "over" && endT > 0.4);
+addEventListener("keydown", (e) => { if (e.altKey || e.ctrlKey || e.metaKey) return; if ([...LEFT, ...RIGHT, ...JUMP, "ArrowDown"].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (LEFT.includes(e.code)) lastDir = -1; if (RIGHT.includes(e.code)) lastDir = 1; keys.add(e.code); if (e.code === "KeyM") return mute(); if (mode === "ride") { steer(); if (JUMP.includes(e.code)) hop(); if (["Escape", "KeyP"].includes(e.code)) pause(true); } else if (mode === "pause") { if ([...JUMP, "Enter", "Escape", "KeyP"].includes(e.code)) { e.preventDefault(); pause(false); steer(); } } else if (ready() && ["Space", "Enter", "KeyR"].includes(e.code)) { e.preventDefault(); play(); steer(); } });
 addEventListener("keyup", (e) => { keys.delete(e.code); if (mode === "ride") steer(); if (JUMP.includes(e.code)) input.jump = false; });
-// Touch: drag to steer, tap, flick up or use a second finger to jump. A mouse click jumps.
-let drag = null;
-$("view").addEventListener("pointerdown", (e) => { if (mode !== "ride") return; e.preventDefault(); if (e.pointerType === "mouse") return hop(); if (drag) return hop(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, t: performance.now(), far: 0 }; });
-addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; const d = e.clientX - drag.x, w = 62; if (Math.abs(d) > w) drag.x = e.clientX - Math.sign(d) * w; input.x = clamp((e.clientX - drag.x) / w, -1, 1); drag.far = Math.max(drag.far, Math.abs(e.clientX - drag.x0)); if (drag.y - e.clientY > 38) { hop(); drag.y = e.clientY; } else if (e.clientY > drag.y) drag.y = e.clientY; });
-const up = (e) => { if (e.pointerType === "mouse") { input.jump = false; return; } if (drag && e.pointerId === drag.id) { if (performance.now() - drag.t < 230 && drag.far < 14 && mode === "ride") { hop(); setTimeout(() => (input.jump = false), 220); } else input.jump = false; drag = null; input.x = 0; } else input.jump = false; };
-addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("contextmenu", (e) => e.preventDefault());
-addEventListener("blur", () => { keys.clear(); input.x = 0; if (!debug) pause(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-let padWas = false, padSteer = false;
-setInterval(() => { const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!p) return; const x = (p.buttons[15]?.pressed ? 1 : 0) - (p.buttons[14]?.pressed ? 1 : 0) || (Math.abs(p.axes[0]) > 0.16 ? p.axes[0] : 0); if (x || padSteer) input.x = x; padSteer = !!x; const j = p.buttons[0]?.pressed; if (j && !padWas) { if (mode === "ride") hop(); else if (mode === "pause") pause(false); else if (mode === "title" || (mode === "over" && endT > 2)) play(); } if (!j && padWas) input.jump = false; padWas = j; }, 12);
-
-/* ---------- words and buttons ---------- */
-let sayT;
-function say(text, secs = 1.3, kind = "") { const b = $("say"); b.textContent = text; b.className = ""; void b.offsetWidth; b.className = "show " + kind; clearTimeout(sayT); sayT = setTimeout(() => (b.className = kind), secs * 1000); }
-function bump() { const b = $("bar"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
-const shown = {}; const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
-function hud() { set("metres", Math.floor(P.s)); set("soaps", P.soap); const f = P.fill / FOAM; if (shown.f !== f) { shown.f = f; $("bar").style.setProperty("--fill", f); $("bar").classList.toggle("full", P.shield); } }
-function result() { $("why").textContent = cause; $("far").textContent = Math.floor(P.s); $("got").textContent = P.soap; $("best").textContent = save.best; $("record").hidden = !crash.best; $("won").hidden = !crash.won; if (crash.won) $("won").textContent = `New tub: ${crash.won.name}`; ui(); $("again").focus({ preventScroll: true }); }
-function ui() { document.body.className = mode; set("titleBest", save.best ? `Best ${save.best} m` : "No runs yet"); tubs(); }
-function mute() { save.sound = sound.toggle(); store.set(save); $("mute").setAttribute("aria-pressed", !save.sound); $("mute").title = save.sound ? "Sound is on" : "Sound is off"; }
-function tubs() {
-  $("tubs").replaceChildren(...TUBS.map((t) => { const b = document.createElement("button"), open = save.soap >= t.cost; b.type = "button"; b.style.setProperty("--a", t.a); b.style.setProperty("--b", t.b); b.setAttribute("aria-pressed", save.tub === t.id); b.disabled = !open; b.innerHTML = `<i></i><span></span>`; b.lastChild.textContent = open ? t.name : `${t.cost} soap`; b.setAttribute("aria-label", open ? `${t.name} tub` : `${t.name} tub, needs ${t.cost} soap`); b.onclick = () => { save.tub = t.id; store.set(save); tub.setTub(t); tubs(); }; return b; }));
-}
-$("play").onclick = play; $("again").onclick = play; $("home").onclick = title; $("resume").onclick = () => pause(false); $("quit").onclick = title; $("mute").onclick = mute; $("hold").onclick = () => pause(true);
-
+let drag = null; addEventListener("pointerdown", (e) => { if (e.target.closest?.("button")) return; if (mode !== "ride") { if (ready()) play(); return; } if (e.pointerType === "mouse") return hop(); if (drag) return hop(); drag = { id: e.pointerId, x: e.clientX, x0: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; });
+addEventListener("pointermove", (e) => { if (!drag || drag.id !== e.pointerId) return; const w = 46, d = e.clientX - drag.x; if (Math.abs(d) > w) drag.x = e.clientX - Math.sign(d) * w; input.x = clamp((e.clientX - drag.x) / w, -1, 1); drag.far = Math.max(drag.far, Math.abs(e.clientX - drag.x0)); if (drag.y - e.clientY > 34) { hop(); drag.y = e.clientY; } else drag.y = Math.max(drag.y, e.clientY); });
+const lift = (e) => { if (drag && e.pointerId === drag.id) { if (performance.now() - drag.t < 220 && drag.far < 12 && mode === "ride") { hop(); setTimeout(() => (input.jump = false), 200); } else input.jump = false; drag = null; input.x = 0; } else input.jump = false; }; addEventListener("pointerup", lift); addEventListener("pointercancel", lift); addEventListener("contextmenu", (e) => e.preventDefault());
+addEventListener("blur", () => { keys.clear(); input.x = 0; if (!debug) pause(); }); document.addEventListener("visibilitychange", () => document.hidden && pause());
+let pad = false, padX = false; setInterval(() => { const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!p) return; const x = (p.buttons[15]?.pressed ? 1 : 0) - (p.buttons[14]?.pressed ? 1 : 0) || (Math.abs(p.axes[0]) > 0.14 ? p.axes[0] : 0); if (x || padX) input.x = x; padX = !!x; const b = p.buttons[0]?.pressed; if (b && !pad) { if (mode === "ride") hop(); else if (mode === "pause") pause(false); else if (ready()) play(); } if (!b && pad) input.jump = false; pad = b; }, 10);
+let tipT; function tip(t) { $("tip").textContent = t; $("tip").classList.add("on"); clearTimeout(tipT); tipT = setTimeout(() => $("tip").classList.remove("on"), 4200); }
+function ui() { document.body.className = mode; if (mode !== "over") $("over").classList.remove("in"); $("furthest").textContent = save.best ? `Furthest ${save.best} m` : ""; }
+function mute() { save.sound = sound.toggle(); store.set(save); $("mute").setAttribute("aria-pressed", !save.sound); }
+$("mute").onclick = mute; $("resume").onclick = () => pause(false); $("hold").onclick = () => pause(true); $("play").onclick = play; $("again").onclick = play;
 sound.toggle(save.sound); $("mute").setAttribute("aria-pressed", !save.sound);
-tub.setTub((TUBS.find((t) => t.id === save.tub && save.soap >= t.cost)) || TUBS[0]);
-if (debug) window.slope = { P, world, tub, cam, scene, sky, renderer, dust, step, play, title, begin, input, save, crash, get mode() { return mode; }, set auto(v) { auto = v; }, set blend(v) { blend = v; }, set skyTo(v) { skyTo = v; }, get cause() { return cause; }, draw: () => renderer.render(scene, cam) };
-document.fonts.load("40px Righteous").catch(() => {}).then(() => { title(); renderer.compile(scene, cam); if (!/[?&]still/.test(location.search)) requestAnimationFrame(frame); document.body.dataset.ready = 1; });
+if (debug) window.game = { P, height, course, scenery, sled, fx, cam, scene, R, U, post, step, draw, play, begin, title, input, crash, save, THREE, sun, get mode() { return mode; }, get cause() { return cause; }, set auto(v) { auto = v; }, set intro(v) { intro = v; }, set fade(v) { fade = v; } };
+title(); document.fonts.ready.then(() => { document.body.dataset.ready = 1; if (!/[?&]still/.test(location.search)) requestAnimationFrame(frame); });

@@ -1,0 +1,7 @@
+import { createRequire } from "node:module"; import { createServer } from "node:http"; import { readFileSync, existsSync, mkdirSync } from "node:fs"; import { extname } from "node:path";
+export const pw = createRequire(import.meta.url)("playwright"); mkdirSync(".shots", { recursive: true });
+const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
+export const srv = createServer((q, r) => { const f = "dist" + new URL(q.url, "http://x").pathname.replace(/\/$/, "/index.html"); if (!existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": type[extname(f)] || "text/plain" }); r.end(readFileSync(f)); }).listen(0);
+export const browser = await pw.chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }); export const errors = [];
+export async function open(opt = {}, q = "?debug&still") { const c = await browser.newContext(opt), p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => /error|warn/.test(m.type()) && !/GPU stall|swiftshader|favicon|404/i.test(m.text()) && errors.push(m.text().slice(0, 900))); await p.goto(`http://localhost:${srv.address().port}/${q}`); await p.waitForSelector("body[data-ready]", { timeout: 60000 }); return p; }
+export const close = async () => { await browser.close(); srv.close(); };
