@@ -12,7 +12,7 @@ export const sound = {
     if (C.state !== "running") C.resume();
   },
   toggle(v = !on) { on = v; if (out) out.gain.setTargetAtTime(on ? 1 : 0, C.currentTime, 0.02); return on; },
-  ride(v, air, turn) { if (!C) return; const t = C.currentTime, k = Math.min(1.3, v / 24); scrape.gain.setTargetAtTime(air ? 0 : 0.24 + k * 0.40 + Math.abs(turn) * 0.2, t, air ? 0.018 : 0.012); this.s.playbackRate.setTargetAtTime(0.72 + k * 0.32 + Math.abs(turn) * 0.1, t, 0.06); wind.gain.setTargetAtTime(0.2 + k * 0.5 + (air ? 0.3 : 0), t, 0.09); },
+  ride(v, air, turn) { if (!C) return; const t = C.currentTime, k = Math.min(1.3, v / 34); scrape.gain.setTargetAtTime(air ? 0 : 0.24 + k * 0.40 + Math.abs(turn) * 0.2, t, air ? 0.018 : 0.012); this.s.playbackRate.setTargetAtTime(0.72 + k * 0.32 + Math.abs(turn) * 0.1, t, 0.06); wind.gain.setTargetAtTime(0.2 + k * 0.5 + (air ? 0.3 : 0), t, 0.09); },
   quiet() { if (C) { scrape.gain.setTargetAtTime(0, C.currentTime, 0.03); wind.gain.setTargetAtTime(0.05, C.currentTime, 0.2); } },
   music(v) { playing = v; if (C) { tune.gain.setTargetAtTime(v ? 0.55 : 0, C.currentTime, v ? 0.05 : 0.18); if (v) { beat = 0; next = C.currentTime + 0.08; } } },
   jump() { hiss(0.16, 1800, 700, 0.3); }, land(k) { hit(105, 40, 0.24, 0.5 + k * 0.5); hiss(0.3, 2600, 700, 0.35 + k * 0.4); },
