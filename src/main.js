@@ -8,7 +8,7 @@ import { WALL, ground, profile, sections, snow, wallAt } from "./hill.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
 const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location.search), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
-const TURN = 1.24, GRAV = 9.9, LIFT = 5.8, KEY = "sled-hill"; let save = { best: 0, plays: 0, gifts: 0, sound: true }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* private window */ } const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
+const TURN = 1.5, PUSH = 5.5, GRAV = 9.9, LIFT = 5.8, KEY = "sled-hill"; let save = { best: 0, plays: 0, gifts: 0, sound: true }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* private window */ } const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 let R; try { R = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: debug }); } catch { document.body.className = "broken"; throw new Error("WebGL is not available"); } R.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene); cam.rotation.order = "YXZ";
 const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: "varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}", fragmentShader: "varying vec3 p;void main(){float e=normalize(p).y;vec3 c=mix(vec3(.80,.84,.79),vec3(.47,.58,.70),smoothstep(-.06,.07,e));c=mix(c,vec3(.335,.435,.585),smoothstep(.03,.24,e));c=mix(c,vec3(.215,.285,.42),smoothstep(.2,.85,e));gl_FragColor=vec4(c,1.);}" })); dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
@@ -21,7 +21,7 @@ function letter() { const g = board.getContext("2d"); g.fillStyle = "#b08a57"; g
 
 const P = {}, eye = new THREE.Vector3(), aim = new THREE.Euler(0, 0, 0, "YXZ"), up = new THREE.Vector3(), back = new THREE.Vector3(), q4 = new THREE.Quaternion(), q5 = new THREE.Quaternion();
 let mode = "title", time = 0, slide = 1, endT = 0, bump = 0, bumpV = 0, auto = false, shown = 0, steps = 0, party = false;
-function begin(seed = (Math.random() * 1e9) | 0) { run.reset(seed); sled.reset(); fx.clear(); Object.assign(P, { x: 0, s: 0, y: snow(0, 0), v: 6, go: 0, yaw: 0, rate: 0, vy: 0, air: false, airT: 0, coyote: 0, want: 0, pitch: -0.1, roll: 0, lean: 0, score: 0, gifts: 0, spit: 0 }); bump = bumpV = 0; endT = 0; shown = 0; sign.position.set(-4.6, snow(-4.6, 5.5), -5.5); sign.rotation.set(-0.03, 0.34, 0.02); $("gifts").textContent = "0"; $("star").className = ""; }
+function begin(seed = (Math.random() * 1e9) | 0) { run.reset(seed); sled.reset(); fx.clear(); Object.assign(P, { x: 0, s: 0, y: snow(0, 0), v: 6, go: 0, yaw: 0, rate: 0, side: 0, vy: 0, air: false, airT: 0, coyote: 0, want: 0, pitch: -0.1, roll: 0, lean: 0, score: 0, gifts: 0, spit: 0 }); bump = bumpV = 0; endT = 0; shown = 0; sign.position.set(-4.6, snow(-4.6, 5.5), -5.5); sign.rotation.set(-0.03, 0.34, 0.02); $("gifts").textContent = "0"; $("star").className = ""; }
 function title() { mode = "title"; begin(7); slide = 0; letter(); ui(); }
 function play() { sound.start(); sound.music(false); if (mode !== "title") { begin(); slide = 1; } else { const s = 0.999; slide = 0.001; begin(); } mode = "ride"; ui(); if (save.plays < 2) { $("how").textContent = touch ? "Hold left or right to steer. Swipe up to jump." : "← → to steer. ↑ to jump."; $("how").className = "on"; setTimeout(() => ($("how").className = ""), 3600); } document.activeElement?.blur(); }
 function pause(v) { if (v && mode === "ride") { mode = "pause"; sound.quiet(); } else if (!v && mode === "pause") mode = "ride"; ui(); }
@@ -29,11 +29,11 @@ function pause(v) { if (v && mode === "ride") { mode = "pause"; sound.quiet(); }
 /* ---------- riding ---------- */
 function ride(dt) {
   if (auto) pilot();
-  // Steering turns the nose and it stays turned. Nothing straightens it but you.
+  // Steering turns the nose, which stays turned, and also shoves the whole sled sideways while you hold it.
   P.rate = damp(P.rate, input.x * TURN, input.x ? 20 : 22, dt); P.yaw = clamp(P.yaw + P.rate * dt * (P.air ? 0.75 : 1), -1.25, 1.25);
-  const sx = Math.sin(P.yaw), sc = Math.cos(P.yaw), far = P.s;
+  P.side = damp(P.side, input.x * PUSH * (P.air ? 0.6 : 1), input.x ? 12 : 9, dt); const sx = Math.sin(P.yaw), sc = Math.cos(P.yaw), far = P.s;
   if (!P.air) { const slope = clamp((snow(P.x + sx * 0.7, P.s + sc * 0.7) - snow(P.x - sx * 0.7, P.s - sc * 0.7)) / 1.4, -0.7, 0.5); P.slope = slope; const top = lerp(20, 33, smooth(0, 2600, far)), drag = 1.42 / (top * top); P.v = clamp(P.v + (-GRAV * slope * 1.02 - drag * P.v * P.v) * dt, 7, 44); }
-  P.go += (P.yaw - P.go) * (1 - Math.exp(-(P.air ? 1.6 : 8) * dt)); P.x += Math.sin(P.go) * P.v * dt; P.s += Math.cos(P.go) * P.v * dt;
+  P.go += (P.yaw - P.go) * (1 - Math.exp(-(P.air ? 2.5 : 14) * dt)); P.x += (Math.sin(P.go) * P.v + P.side * Math.cos(P.yaw)) * dt; P.s += Math.cos(P.go) * P.v * dt;
   P.want = Math.max(0, P.want - dt); P.coyote = P.air ? P.coyote - dt : 0.18; const g = ground(P.x, P.s), y = P.y + P.vy * dt - (GRAV / 2) * dt * dt;
   if (!P.air) { if (g === null || g < y - 0.004) { P.air = true; P.airT = 0; P.y = y; P.vy -= GRAV * dt; } else { P.vy = clamp((g - P.y) / dt, -26, P.slope * P.v + 0.9); P.y = g; } }
   else { P.airT += dt; P.vy -= GRAV * dt; P.y = y; if (g !== null && y <= g) { if (g - y > 0.75) return crash("the edge"); const hit = clamp((P.slope * P.v - P.vy) / 9, 0, 1); P.air = false; P.y = g; P.vy = clamp(P.slope * P.v, -26, 6); if (P.airT > 0.22) { bumpV -= 1.4 + hit * 2.6; sound.land(hit); burst(16 + 46 * Math.min(1, P.airT)); } } else if (g === null && y < profile(P.s) - 1.0) return crash("gap"); }
@@ -57,7 +57,7 @@ function step(real) {
   run.update(P.s, real); for (const f of run.fires) { f.k = 1 + Math.sin(time * 13 + f.s) * 0.07; f.ry += real * 1.5; props.touch(f); } for (const g of run.gifts) if (g.s < P.s + 60) { g.ry += real * 1.4; props.touch(g); }
   if (mode !== "over") {
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw), L = snow(P.x - c * 0.6, P.s + s * 0.6), K = snow(P.x + c * 0.6, P.s - s * 0.6); if (mode === "title") P.slope = -0.05;
-    P.pitch = damp(P.pitch, P.air ? Math.atan2(P.vy, P.v) * 0.75 : Math.atan(P.slope ?? -0.1), P.air ? 2.6 : 13, real); P.roll = damp(P.roll, P.air ? P.roll : Math.atan((K - L) / 1.2), 9, real); P.lean = damp(P.lean, -P.rate * 0.17, 12, real);
+    P.pitch = damp(P.pitch, P.air ? Math.atan2(P.vy, P.v) * 0.75 : Math.atan(P.slope ?? -0.1), P.air ? 2.6 : 13, real); P.roll = damp(P.roll, P.air ? P.roll : Math.atan((K - L) / 1.2), 9, real); P.lean = damp(P.lean, -P.rate * 0.16, 12, real);
     sled.root.position.set(P.x, P.y + 0.03, -P.s); sled.root.rotation.set(P.pitch, -P.yaw, P.roll); sled.tip.rotation.z = P.lean; sled.tip.position.y = mode === "ride" && !P.air ? Math.sin(time * 47) * 0.008 + Math.abs(Math.sin(time * 29)) * 0.008 : 0; if (mode === "ride" && !P.air) spray(real);
     // The camera is bolted to the sled, so the whole world tips when the hill does.
     bumpV += (-bump * 150 - bumpV * 15) * real; bump = clamp(bump + bumpV * real, -0.4, 0.4); q4.setFromEuler(sled.root.rotation); up.set(0, 1, 0).applyQuaternion(q4); back.set(0, 0, 1).applyQuaternion(q4); eye.copy(sled.root.position).addScaledVector(up, 1.3 + bump * 0.75).addScaledVector(back, 1.62); q4.multiply(q5.setFromEuler(aim.set(-0.025 + bump * 0.14, 0, 0)));
