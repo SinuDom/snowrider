@@ -4,6 +4,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 
 - **Steer:** ← → or A D. The nose stays where you point it. On a phone, hold the left or right side.
 - **Jump:** ↑, W or Space. On a phone, swipe up.
+- **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
 - **P** pauses, **M** mutes. Gamepads work too.
 
 ```
