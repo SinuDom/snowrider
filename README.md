@@ -32,3 +32,7 @@ python3 scripts/site.py path/to/site-folder   # needs Pillow
 ```
 
 That writes `media/sled-hill/`, `sled-hill/` and the homepage entry.
+
+## The secret sled
+
+Typing C, O, D, E opens a box for the secret code. `netlify/functions/secret.mts` compares it with `SLED_SECRET_CODE` on Netlify and only then sends the dancer's pictures, which are kept in `private/` (not in git, not in the public folder). The right code opens the shop, where the dancing sled costs 100 gifts. A new code only takes effect after the next upload. `scripts/dancer.py` makes the picture sheet from cut-out video frames.

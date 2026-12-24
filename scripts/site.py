@@ -16,6 +16,13 @@ page = (game / "index.html").read_text(); page = re.sub(r'<meta name="claude:sea
 page = page.replace("</title>\n", f'</title>\n<meta name="description" content="{line}">\n<link rel="canonical" href="{url}/sled-hill/">\n<meta property="og:type" content="website">\n<meta property="og:title" content="Sled Hill">\n<meta property="og:description" content="{line}">\n<meta property="og:url" content="{url}/sled-hill/">\n<meta property="og:image" content="{url}{v["share.jpg"]}">\n<meta name="twitter:card" content="summary_large_image">\n<link rel="icon" type="image/png" href="icon.png">\n<link rel="apple-touch-icon" href="icon.png">\n', 1)
 stamp = lambda f: hashlib.md5((game / f).read_bytes()).hexdigest()[:8]
 page = page.replace('src="game.js"', f'src="game.js?v={stamp("game.js")}"').replace('href="style.css"', f'href="style.css?v={stamp("style.css")}"'); (game / "index.html").write_text(page)
+secret = Path("private/dancer.webp")  # kept out of git and out of the public folder: only netlify/functions/secret.mts may send it
+if secret.exists():
+    import base64, subprocess
+    up = site.parent; lib = up / "netlify/lib"; lib.mkdir(parents=True, exist_ok=True); (up / "netlify/functions").mkdir(exist_ok=True); shutil.copy("netlify/functions/secret.mts", up / "netlify/functions/secret.mts")
+    (lib / "dancer.mjs").write_text(f'export const sheet = "{secret.with_suffix(".txt").read_text()}";\nexport const data = "{base64.b64encode(secret.read_bytes()).decode()}";\n')
+    subprocess.run(["node_modules/.bin/esbuild", "node_modules/@netlify/blobs/dist/main.js", "--bundle", "--platform=node", "--format=esm", "--minify", f"--outfile={lib}/blobs.mjs", "--log-level=error", "--banner:js=import{createRequire}from'module';const require=createRequire(import.meta.url);"], check=True)
+    (up / "netlify.toml").write_text('"$schema" = "https://open-api.netlify.com/netlify.schema.json"\n\n[build]\n  publish = "' + site.name + '"\n  command = ""\n\n[functions]\n  directory = "netlify/functions"\n  node_bundler = "esbuild"\n')
 home = (site / "index.html").read_text()
 if 'id="sled-hill"' not in home:
     home = home.replace("Moving Day, Going Down.", "Moving Day, Going Down, Sled Hill.")
