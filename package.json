@@ -1,5 +1,5 @@
 {
-  "name": "down-by-dark",
+  "name": "sled-hill",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,11 +7,11 @@
     "start": "node scripts/build.mjs --serve",
     "build": "node scripts/build.mjs",
     "test": "npm run build && node scripts/test.mjs",
-    "ride": "node scripts/ride.mjs 1 8 5000",
+    "ride": "node scripts/ride.mjs 1 8 3000",
     "feel": "node scripts/feel.mjs"
   },
   "dependencies": {
-    "@fontsource/josefin-sans": "^5.3.1",
+    "@fontsource/open-sans": "^5.3.1",
     "three": "^0.185.0"
   },
   "devDependencies": {
