@@ -1,11 +1,13 @@
 // On snow you hear a deep, rough grind with crunches in it. In the air it cuts dead, leaving the wind. Then you land.
-let C, out, tone, side, on = true, white, L = {}; const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+import hit1 from "./wood/hit1.mp3"; import hit2 from "./wood/hit2.mp3"; import hit3 from "./wood/hit3.mp3"; import hit4 from "./wood/hit4.mp3"; import knock1 from "./wood/knock1.mp3"; import knock2 from "./wood/knock2.mp3"; import knock3 from "./wood/knock3.mp3";
+let C, out, tone, side, on = true, white, wood, L = {}; const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 const stereo = (sec, f, fade = 0) => { const n = Math.floor(C.sampleRate * sec), b = C.createBuffer(2, n - fade, C.sampleRate); for (const c of [0, 1]) { const d = new Float32Array(n); f(d, C.sampleRate); for (let i = 0; i < fade; i++) { const t = i / fade; d[i] = d[i] * Math.sqrt(t) + d[n - fade + i] * Math.sqrt(1 - t); } b.copyToChannel(d.subarray(0, n - fade), c); } return b; };
 const buffer = (sec, f) => { const b = C.createBuffer(1, C.sampleRate * sec, C.sampleRate), d = b.getChannelData(0); f(d, C.sampleRate); return b; };
 export const sound = {
   start() {
     if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const calm = C.createGain(); calm.gain.value = 0.32; const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); out.connect(c).connect(lid).connect(calm).connect(C.destination);
       white = buffer(1.5, (d) => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+      wood = { smash: [], knock: [] }; for (const [list, all] of [[wood.smash, [hit1, hit2, hit3, hit4]], [wood.knock, [knock1, knock2, knock3]]]) for (const b of all) C.decodeAudioData(b.slice().buffer, (d) => list.push(d), () => {});
       // Snow under wood: a deep, uneven grinding body, crunches that ride on its bumps, and a soft hush that shifts as the snow changes.
       const SEC = 11, sr = C.sampleRate, r = Math.random, bumps = [], patch = []; for (let t = 0.02; t < SEC; t += -Math.log(1 - r()) / 46) bumps.push([t, 0.1 + r() ** 5 * 1.1, 165 * 3.8 ** r(), 0.012 + r() * 0.04]); for (let t = 0; t < SEC;) { const l = 0.12 + r() * 0.75; patch.push([t, 0.72 + r() * 0.56]); t += l; }
       const hush = stereo(SEC, (d) => { let p0 = 0, p1 = 0, p2 = 0, g = 1, k = 0; for (let i = 0; i < d.length; i++) { const w = r() * 2 - 1; p0 = 0.99765 * p0 + w * 0.099; p1 = 0.963 * p1 + w * 0.2965; p2 = 0.57 * p2 + w * 1.0527; if (k + 1 < patch.length && i > patch[k + 1][0] * sr) k++; g += (patch[k][1] - g) * 0.0012; d[i] = (p0 + p1 + p2 + w * 0.1848) * 0.2 * g; } }, 3000);
@@ -24,14 +26,10 @@ export const sound = {
   crash(fell) { hit(130, 38, 0.45, 0.95); hit(230, 70, 0.14, 0.5, "triangle"); hiss(0.35, 1300, 300, 0.9); hiss(0.7, 500, 160, 0.4, 0.05); if (fell) hit(300, 70, 0.6, 0.14, "triangle", 0.05); this.last = 0; },
   snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
   knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = 150 + Math.random() * 190; hit(f, f * 0.5, 0.09, 0.16 + 0.42 * k, "triangle"); hiss(0.07, 900, 350, 0.2 + 0.4 * k); },
-  // Through a fence: the thump of the sled, the rails cracking one after the other, then planks knocking together. k: how near it is.
-  fence(k = 1) {
-    if (!C || k < 0.05) return; this.broke = { t: C.currentTime, k: 0.9 * k }; const r = Math.random, p = 0.88 + r() * 0.26; /* the snow makes room for it */ hit(150 * p, 40, 0.34, 1.5 * k); hit(72, 34, 0.3, 0.9 * k); hiss(0.2, 560, 170, 1.7 * k);
-    for (const [d, v] of [[0, 1], [0.026 + r() * 0.014, 0.75], [0.07 + r() * 0.03, 0.5]]) { hiss(0.055, 1900 * p, 800, 2.4 * v * k, d); hit(400 * p * (0.85 + r() * 0.3), 120, 0.1, 0.85 * v * k, "square", d); }
-    for (let i = 0; i < 6; i++) { const f = (230 + r() * 330) * p, d = 0.07 + i * 0.05 + r() * 0.04, v = (0.7 - i * 0.08) * k; hit(f, f * 0.82, 0.1, v, "triangle", d); hit(f * 2.7, f * 2.3, 0.045, v * 0.4, "sine", d); hiss(0.03, 1800, 900, v * 0.7, d); }
-  },
+  // Through a fence. k: how near it is. Two rails side by side count as one.
+  fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play(wood.smash, 1.15 * k); },
   // A plank coming down on the snow.
-  plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.035) return; this.fell = C.currentTime; const f = 210 + Math.random() * 260; hit(f, f * 0.75, 0.09, 0.45 * k, "triangle"); hit(f * 2.6, f * 2.2, 0.04, 0.16 * k); hiss(0.1, 900, 380, 0.5 * k); },
+  plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.06) return; this.fell = C.currentTime; play(wood.knock, 0.5 * k); },
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
   dive() { hit(150, 90, 0.16, 0.35, "square"); hiss(0.12, 700, 300, 0.4); hiss(1.9, 170, 900, 0.6, 0.05, out, undefined, 0.9); hit(38, 62, 1.8, 0.4, "sine", 0.05); },
   whump(k) { hit(92, 26, 0.55, 0.95 * k); hiss(0.45, 620, 130, 1.1 * k); hiss(0.9, 2300, 600, 0.6 * k, 0.03); for (let i = 0; i < 6; i++) hiss(0.06, 1400 + Math.random() * 1200, 600, 0.35 * k, 0.06 + i * 0.05 + Math.random() * 0.04); },
@@ -39,6 +37,8 @@ export const sound = {
   star(k) { const l = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88]; bell(hz(l[Math.min(9, Math.floor(k * 10))] + 5), 0.3, 0.2); },
   tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
 };
+// Recorded wood (CC0, see src/wood/README.md): boards being hit hard, and planks knocking.
+let turn = 0; const play = (list, v) => { if (!list.length) return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = list[turn++ % list.length]; s.playbackRate.value = 0.93 + Math.random() * 0.14; g.gain.value = v; s.connect(g).connect(out); s.start(); };
 function env(g, t, a, v, len) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }
 function hit(a, b, len, v, type = "sine", d = 0, to = out, at) { if (!C) return; const t = (at ?? C.currentTime) + d, o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); env(g, t, 0.003, v, len); o.connect(g).connect(to); o.start(t); o.stop(t + len + 0.02); }
 function hiss(len, a, b, v, d = 0, to = out, at, q = 0.6) { if (!C) return; const t = (at ?? C.currentTime) + d, s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = white; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len); env(g, t, 0.003, v, len); s.connect(f).connect(g).connect(to); s.start(t, Math.random()); s.stop(t + len + 0.02); }

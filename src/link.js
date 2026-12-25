@@ -12,15 +12,20 @@ export class Link {
   // Wait until this browser knows its own addresses, but not for ever.
   async ways(pc) { if (pc.iceGatheringState !== "complete") await Promise.race([new Promise((ok) => pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && ok())), nap(2500)]); return pc.localDescription.sdp; }
   async opens(ms) { for (const end = Date.now() + ms; Date.now() < end && !this.live && !this.dead && this.pc.connectionState !== "failed";) await nap(150); return this.live; }
-  async host(code) {
-    const room = (this.room = await ask({ do: "open" })); if (this.dead) return this.tidy(); code(room.code); const t0 = Date.now();
-    while (!this.dead && !this.live) { await nap(Date.now() - t0 < 120000 ? 1500 : 3000); if (this.dead) break; let k; try { k = await ask({ do: "wait", ...room }); } catch (e) { if (e.status === 404) throw e; continue; } if (!k.offer) continue;
-      try { const pc = this.peer(); await pc.setRemoteDescription({ type: "offer", sdp: k.offer }); await pc.setLocalDescription(await pc.createAnswer()); await ask({ do: "answer", ...room, id: k.id, answer: await this.ways(pc) }); await this.opens(20000); } catch { /* that try failed: keep the door open for another */ } }
+  // Whoever is looking for a ride too: go to them, or wait here until they come. Keeps trying until someone is there.
+  async match(v) {
+    const no = []; for (let first = true; !this.dead && !this.live; first = false) { let to; try { const m = await ask({ do: "match", v, no }); to = m.join; if (!to) { this.lead = true; to = await this.host(() => {}, m, no); } } catch (e) { if (first) throw e; await nap(2500); continue; }
+      if (!to || this.dead || this.live) { await nap(400); continue; } this.lead = false; try { await this.join(to, 12000); } catch (e) { if (e.status !== 409) no.push(to); if (no.length > 25) no.shift(); await nap(300 + Math.random() * 700); } }
+  }
+  async host(code, had, no) {
+    const room = (this.room = had || (await ask({ do: "open" }))), long = had ? 10000 : 20000; if (this.dead) return this.tidy(); code(room.code); const t0 = Date.now();
+    while (!this.dead && !this.live) { await nap(Date.now() - t0 < 120000 ? 1500 : 3000); if (this.dead) break; let k; try { k = await ask({ do: "wait", ...room, no }); } catch (e) { if (e.status === 404) throw e; continue; } if (k.join && !this.dead) { this.tidy(); return k.join; } if (!k.offer) continue;
+      try { const pc = this.peer(); await pc.setRemoteDescription({ type: "offer", sdp: k.offer }); await pc.setLocalDescription(await pc.createAnswer()); await ask({ do: "answer", ...room, id: k.id, answer: await this.ways(pc) }); await this.opens(long); } catch { /* that try failed: keep the door open for another */ } }
     this.tidy();
   }
-  async join(code) {
+  async join(code, long = 60000) {
     const pc = this.peer(); await pc.setLocalDescription(await pc.createOffer()); const { id } = await ask({ do: "knock", code, offer: await this.ways(pc) });
-    for (const end = Date.now() + 60000; Date.now() < end && !this.dead;) { await nap(900); if (this.dead) return; const { answer } = await ask({ do: "fetch", code, id }); if (!answer) continue; await pc.setRemoteDescription({ type: "answer", sdp: answer }); if (!(await this.opens(20000)) && !this.dead) throw new Oops("blocked"); return; } if (!this.dead) throw new Oops("asleep");
+    for (const end = Date.now() + long; Date.now() < end && !this.dead;) { await nap(900); if (this.dead) return; const { answer } = await ask({ do: "fetch", code, id }); if (!answer) continue; await pc.setRemoteDescription({ type: "answer", sdp: answer }); if (!(await this.opens(Math.min(long, 20000))) && !this.dead) throw new Oops("blocked"); return; } if (!this.dead) throw new Oops("asleep");
   }
   tidy() { if (this.room) ask({ do: "shut", ...this.room }).catch(() => {}); this.room = null; }
   say(m) { if (this.slow?.readyState === "open") this.slow.send(JSON.stringify(m)); }
