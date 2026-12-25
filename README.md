@@ -6,6 +6,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Jump:** ↑, W or Space. On a phone, swipe up.
 - **Steering:** the sled only turns, it never sidesteps. The turn builds up and swings on after you let go, steering back undoes it quickly, the view trails behind and leans into it.
 - **The start:** every run tips over the edge and slides down the drop up to normal riding speed (`src/start.js`).
+- **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a rock bridge crosses the valley behind one: ride under it, or land on top for the presents. Tests: `scripts/rocks.mjs`.
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next, then over the fence.
 - **Shop:** gifts buy sleds. The Christmas sled (100 gifts) has fairy lights, a bow and a penguin who watches you ride. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.

@@ -38,7 +38,7 @@ export class Wreck {
   tie(a, b, p, late = 0) { const c = new LockConstraint(a.body, b.body, { maxForce: 420 }); c.collideConnected = false; this.w.addConstraint(c); this.joints.push({ c, a, b, t: 0.004 + late * 0.7 + (p[2] + 1.45) * 0.02 + r(0, 0.012) }); }
   world(at, ground, solids, balls, walls) {
     const N = 34, x0 = at.x - N / 2, s0 = at.s - 9, H = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: 43 }, (_, j) => ground(x0 + i, s0 + j))), field = new Body({ mass: 0, material: this.snow, shape: new Heightfield(H, { elementSize: 1 }) }); field.position.set(x0, 0, -s0); field.quaternion.setFromEuler(-Math.PI / 2, 0, 0); this.w.addBody(field);
-    for (const o of solids) { const base = ground(o.x, o.s) - 0.4, h = Math.max(0.5, o.top - base), b = new Body({ mass: 0, shape: o.half ? new Box(new Vec3(o.half, h / 2, o.deep)) : o.deck ? new Box(new Vec3(o.deck.a * 0.86, h / 2, o.deck.b * 0.9)) : new Cylinder(o.r * 0.72, o.r * 0.85, h, 9) }); b.position.set(o.x, base + h / 2, -o.s); this.w.addBody(b); }
+    for (const o of solids) { const base = o.span ? o.top - o.thick : ground(o.x, o.s) - 0.4, h = Math.max(0.5, o.top - base), b = new Body({ mass: 0, shape: o.half ? new Box(new Vec3(o.half, h / 2, o.deep)) : o.deck ? new Box(new Vec3(o.deck.a * 0.86, h / 2, o.deck.b * 0.9)) : new Cylinder(o.r * 0.72, o.r * 0.85, h, 9) }); b.position.set(o.x, base + h / 2, -o.s); this.w.addBody(b); }
     for (const o of balls) { const b = new Body({ mass: 0, shape: new Sphere(0.75) }); b.position.set(o.x, o.y, -o.s); this.w.addBody(b); }
     for (const [k, x] of walls) { const b = new Body({ mass: 0, shape: new Plane() }); b.position.set(x, 0, 0); b.quaternion.setFromEuler(0, (-k * Math.PI) / 2, 0); this.w.addBody(b); }
   }

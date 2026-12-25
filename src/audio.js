@@ -27,6 +27,7 @@ export const sound = {
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
   dive() { hit(150, 90, 0.16, 0.35, "square"); hiss(0.12, 700, 300, 0.4); hiss(1.9, 170, 900, 0.6, 0.05, out, undefined, 0.9); hit(38, 62, 1.8, 0.4, "sine", 0.05); },
   whump(k) { hit(92, 26, 0.55, 0.95 * k); hiss(0.45, 620, 130, 1.1 * k); hiss(0.9, 2300, 600, 0.6 * k, 0.03); for (let i = 0; i < 6; i++) hiss(0.06, 1400 + Math.random() * 1200, 600, 0.35 * k, 0.06 + i * 0.05 + Math.random() * 0.04); },
+  boost() { hit(70, 30, 0.5, 0.8); hit(150, 900, 0.7, 0.4, "triangle"); hiss(1.6, 300, 3200, 0.9); [72, 79, 84, 91].forEach((n, i) => bell(hz(n), 0.6, 0.2, 0.05 + i * 0.07)); },
   star(k) { const l = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88]; bell(hz(l[Math.min(9, Math.floor(k * 10))] + 5), 0.3, 0.2); },
   tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
 };

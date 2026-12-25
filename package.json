@@ -8,6 +8,7 @@
     "build": "node scripts/build.mjs",
     "test": "npm run build && node scripts/test.mjs",
     "duo": "node scripts/duo.mjs",
+    "rocks": "node scripts/rocks.mjs",
     "ride": "node scripts/ride.mjs 1 8 3000",
     "feel": "node scripts/feel.mjs"
   },
