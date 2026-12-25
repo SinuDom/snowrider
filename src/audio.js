@@ -4,7 +4,7 @@ const stereo = (sec, f, fade = 0) => { const n = Math.floor(C.sampleRate * sec),
 const buffer = (sec, f) => { const b = C.createBuffer(1, C.sampleRate * sec, C.sampleRate), d = b.getChannelData(0); f(d, C.sampleRate); return b; };
 export const sound = {
   start() {
-    if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); out.connect(c).connect(lid).connect(C.destination); tune = C.createGain(); tune.gain.value = 0; tune.connect(out);
+    if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const calm = C.createGain(); calm.gain.value = 0.32; const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); out.connect(c).connect(lid).connect(calm).connect(C.destination); tune = C.createGain(); tune.gain.value = 0; tune.connect(out);
       white = buffer(1.5, (d) => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
       // Snow under wood: a deep, uneven grinding body, crunches that ride on its bumps, and a soft hush that shifts as the snow changes.
       const SEC = 11, sr = C.sampleRate, r = Math.random, bumps = [], patch = []; for (let t = 0.02; t < SEC; t += -Math.log(1 - r()) / 46) bumps.push([t, 0.1 + r() ** 5 * 1.1, 165 * 3.8 ** r(), 0.012 + r() * 0.04]); for (let t = 0; t < SEC;) { const l = 0.12 + r() * 0.75; patch.push([t, 0.72 + r() * 0.56]); t += l; }
@@ -25,6 +25,7 @@ export const sound = {
   crash(fell) { hit(130, 38, 0.45, 0.95); hit(230, 70, 0.14, 0.5, "triangle"); hiss(0.35, 1300, 300, 0.9); hiss(0.7, 500, 160, 0.4, 0.05); if (fell) hit(300, 70, 0.6, 0.14, "triangle", 0.05); this.last = 0; },
   snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
   knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = 150 + Math.random() * 190; hit(f, f * 0.5, 0.09, 0.16 + 0.42 * k, "triangle"); hiss(0.07, 900, 350, 0.2 + 0.4 * k); },
+  star(k) { const l = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88]; bell(hz(l[Math.min(9, Math.floor(k * 10))] + 5), 0.3, 0.2); },
   tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
 };
 function env(g, t, a, v, len) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }

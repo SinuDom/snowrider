@@ -8,6 +8,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next, then over the fence.
 - **Shop:** gifts buy sleds. The Christmas sled (100 gifts) has fairy lights, a bow and a penguin who watches you ride. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
+- **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
 - **P** pauses, **M** mutes. Gamepads work too.
 
 ```
@@ -15,11 +16,12 @@ npm install
 npm start      # play at http://localhost:5173
 npm run build  # finished game in dist/
 npm test       # plays the build through its real controls
+npm run duo    # two browsers play together
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed
 ```
 
-Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `scripts/shop-art.mjs` its pictures · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
+Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
 The look and handling follow Snow Rider 3D. All models, code, sound and music here are original and made in code; nothing is taken from that game. Typeface: Open Sans (OFL).
 

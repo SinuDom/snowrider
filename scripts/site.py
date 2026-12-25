@@ -1,5 +1,5 @@
 """Adds Sled Hill to a copy of the Play Indie site. Usage: python3 scripts/site.py path/to/site"""
-import hashlib, re, shutil, sys
+import hashlib, re, shutil, subprocess, sys
 from pathlib import Path
 from PIL import Image
 site = Path(sys.argv[1]); media = Path("site"); media.mkdir(exist_ok=True)
@@ -17,8 +17,14 @@ page = page.replace("</title>\n", f'</title>\n<meta name="description" content="
 stamp = lambda f: hashlib.md5((game / f).read_bytes()).hexdigest()[:8]
 page = page.replace('src="game.js"', f'src="game.js?v={stamp("game.js")}"').replace('href="style.css"', f'href="style.css?v={stamp("style.css")}"'); (game / "index.html").write_text(page)
 home = (site / "index.html").read_text()
+# The helper that lets two players find each other goes next to the public folder, not in it.
+up = site.parent; (up / "netlify/lib").mkdir(parents=True, exist_ok=True); (up / "netlify/functions").mkdir(exist_ok=True); shutil.copy("netlify/lib/rooms.mjs", up / "netlify/lib/rooms.mjs"); shutil.copy("netlify/functions/sled-room.mjs", up / "netlify/functions/sled-room.mjs")
+subprocess.run(["node_modules/.bin/esbuild", "node_modules/@netlify/blobs/dist/main.js", "--bundle", "--platform=node", "--format=esm", "--minify", f"--outfile={up}/netlify/lib/blobs.mjs", "--log-level=error", "--banner:js=import{createRequire}from'module';const require=createRequire(import.meta.url);"], check=True)
+(up / "netlify.toml").write_text('[build]\n  publish = "' + site.name + '"\n  command = ""\n\n[functions]\n  directory = "netlify/functions"\n  node_bundler = "esbuild"\n')
+i = home.find('id="sled-hill"')
+if i > 0: home = home[:i] + home[i:].replace("1 player, keyboard", "1 or 2 players, keyboard", 1); (site / "index.html").write_text(home)
 if 'id="sled-hill"' not in home:
     home = home.replace("Moving Day, Going Down.", "Moving Day, Going Down, Sled Hill.")
-    home = home.replace("</main>", f'<section class="game" id="sled-hill">\n<div class="back"><img src="{v["back.webp"]}" alt=""></div>\n<h2><img class="logo" src="{v["logo.webp"]}" alt="Sled Hill"></h2>\n<p class="tag">{line}</p>\n<p class="facts">1 player, keyboard, touch or gamepad</p>\n<a class="play" href="/sled-hill/" aria-label="Play Sled Hill">Play</a>\n</section>\n</main>', 1)
+    home = home.replace("</main>", f'<section class="game" id="sled-hill">\n<div class="back"><img src="{v["back.webp"]}" alt=""></div>\n<h2><img class="logo" src="{v["logo.webp"]}" alt="Sled Hill"></h2>\n<p class="tag">{line}</p>\n<p class="facts">1 or 2 players, keyboard, touch or gamepad</p>\n<a class="play" href="/sled-hill/" aria-label="Play Sled Hill">Play</a>\n</section>\n</main>', 1)
     home = home.replace("</nav>", f'<button type="button" aria-pressed="false"><img src="{v["tile.webp"]}" width="416" height="234" alt="">Sled Hill</button>\n</nav>', 1)
     (site / "index.html").write_text(home)

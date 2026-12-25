@@ -12,6 +12,8 @@ export const onDeck = (o, x, s, more = 0) => ((x - o.x) / (o.deck.a + more)) ** 
 export const NAME = { ledge: "a rock pillar", pine: "a pine tree", bare: "a dead tree", stump: "a stump", man: "a snowman", rock: "a rock", pillar: "a rock pillar", fence: "a fence", warning: "a warning sign", barrel: "a barrel", fire: "a campfire", cabin: "a cabin", frame: "a wooden frame", fallen: "a log", ball: "a rolling snowball" };
 export const named = (k) => NAME[k.replace(/[A-C]$/, "")];
 const ORDER = ["snowmen", "forest", "forest", "stumps", "village", "floes", "pillars", "balls"];
+// Shuffled the same way in every browser, so two players get the same hill.
+const mix = (l, R) => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
 export class Run {
   constructor(scene, props) { this.scene = scene; this.props = props; this.mat = material(THREE.DoubleSide); this.chunks = []; }
   reset(seed) {
@@ -30,7 +32,7 @@ export class Run {
   field(kinds, a, b, gap, { room = 1.8, lo = 0.85, hi = 1.15, tilt = 0.06 } = {}) { const mine = [], R = this.R, tries = ((b - a) * WALL * 2) / (gap * gap) * 9; for (let i = 0; i < tries; i++) { const s = R.range(a, b), x = R.range(-WALL, WALL), k = R.pick(kinds), z = R.range(lo, hi), r = (HIT[k][0]) * z; if (!this.open(x, s, r, room) || mine.some((m) => Math.hypot(m[0] - x, (m[1] - s) * 0.72) < gap * (0.75 + r * 0.25)) || this.solid.some((o) => Math.abs(o.s - s) < 6 && (o.half ? Math.abs(o.s - s) < 3 && Math.abs(o.x - x) < o.half + 1 : Math.hypot(o.x - x, o.s - s) < o.r + r + 1.6))) continue; mine.push([x, s]); this.put(k, x, s, { k: z, rx: R.range(-tilt, tilt), rz: R.range(-tilt, tilt), ...(k.startsWith("man") ? { ry: R.range(-1.2, 1.2) } : {}) }); } }
   gift(x, s, up = 0) { const y = ground(x, s); if (y === null) return; const it = this.props.add("gift", x, y + up, s, { ry: this.R.range(-0.5, 0.5), k: 1.1 }); this.gifts.push(it); }
   section() {
-    const R = this.R; if (!this.bag.length) this.bag = this.n === 0 ? R.chance(0.5) ? ["village", "stumps", "forest", "snowmen"] : ["floes", "stumps", "snowmen", "forest"] : [...ORDER].sort(() => R() - 0.5); let kind = this.bag.pop(); if (kind === this.last) { this.bag.unshift(kind); kind = this.bag.pop(); } this.last = kind;
+    const R = this.R; if (!this.bag.length) this.bag = this.n === 0 ? R.chance(0.5) ? ["village", "stumps", "forest", "snowmen"] : ["floes", "stumps", "snowmen", "forest"] : mix(ORDER, R); let kind = this.bag.pop(); if (kind === this.last) { this.bag.unshift(kind); kind = this.bag.pop(); } this.last = kind;
     const hard = clamp(this.n / 16, 0, 1), a = this.end, ice = kind === "floes" && this.leaps(a, hard), L = ice ? ice.L : kind === "pillars" ? 150 : 120, b = a + L, prev = sections[sections.length - 1], steps = kind === "pillars" ? 3 : ["snowmen", "stumps", "forest"].includes(kind) && (this.n === 1 || R.chance(0.5)) ? 1 : 0, drop = this.n === 0 || steps ? 0 : R.chance(0.6) ? R.range(1.6, 3.4) : 0;
     const q = { kind, a, b, y: profile(a, prev), drop, at: 3, run: Math.max(8, drop * 5) }; sections.push(q); if (kind === "village" || ice) this.hold = [ice ? a + 14 : b - 35, b + 8 + lerp(36, 54, hard)]; this.way(b); const s0 = a + (this.n ? 12 : 14), g = (x) => x * lerp(1.22, 1.02, hard);
     this.lane = this.lane && this.lane.b > a ? this.lane : null; if (steps) this.ledges(s0 + (steps > 1 ? 40 : R.range(40, 60)), steps); // no drop before these, so you are on the snow when you need to jump
@@ -67,9 +69,9 @@ export class Run {
     }
     const o = new THREE.Mesh(t.build(), this.mat); o.frustumCulled = false; this.scene.add(o); this.chunks.push({ o, b });
   }
-  update(s, dt = 0) {
+  update(s, dt = 0, tail = s) { // tail: how far back something is still being looked at
     while (this.end < s + AHEAD + 40) this.section(); let n = dt ? 1 : 99; while (this.next < s + AHEAD && n--) { this.chunk(this.next); this.next += CHUNK; }
-    if (Math.floor(s / 15) !== this.sw) { this.sw = Math.floor(s / 15); const o = s - 30; this.props.sweep(o); this.solid = this.solid.filter((q) => q.s > o); this.gifts = this.gifts.filter((q) => q.s > o); this.fires = this.fires.filter((q) => q.s > o); this.balls = this.balls.filter((q) => q.s > o); while (sections.length > 2 && sections[1].a < o) sections.shift(); while (this.line.length > 3 && this.line[1].s < o) this.line.shift(); this.chunks = this.chunks.filter((c) => { if (c.b > o) return true; this.scene.remove(c.o); c.o.geometry.dispose(); return false; }); }
+    if (Math.floor(tail / 15) !== this.sw) { this.sw = Math.floor(tail / 15); const o = tail - 30; this.props.sweep(o); this.solid = this.solid.filter((q) => q.s > o); this.gifts = this.gifts.filter((q) => q.s > o); this.fires = this.fires.filter((q) => q.s > o); this.balls = this.balls.filter((q) => q.s > o); while (sections.length > 2 && sections[1].a < o) sections.shift(); while (this.line.length > 3 && this.line[1].s < o) this.line.shift(); this.chunks = this.chunks.filter((c) => { if (c.b > o) return true; this.scene.remove(c.o); c.o.geometry.dispose(); return false; }); }
     for (const b of this.balls) { if (b.s > s + 120) continue; b.t += dt; if (b.t > 0) { b.t -= 4; const it = this.props.add("ball", b.side * (WALL - 3.4), 0, b.s, {}); it.v = -b.side * 7.5; it.k = 0.7; b.list.push(it); b.side *= -1; } for (const it of b.list) { it.x += it.v * dt; it.s -= 2.2 * dt; it.rz -= (it.v) * dt; it.y = snow(it.x, it.s) + 0.75; it.on = Math.abs(it.x) < WALL - 2.5; this.props.touch(it); } if (b.list.some((i) => !i.on)) { b.list = b.list.filter((i) => i.on); this.props.pools.ball.list = this.props.pools.ball.list.filter((i) => i.on); this.props.dirty.add("ball"); } }
   }
 }
