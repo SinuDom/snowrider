@@ -4,7 +4,8 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 
 - **Steer:** ← → or A D. The nose stays where you point it. On a phone, hold the left or right side.
 - **Jump:** ↑, W or Space. On a phone, swipe up.
-- **Steering:** the sled only turns, it never sidesteps. The turn builds up and swings on after you let go, the view trails behind and leans into it.
+- **Steering:** the sled only turns, it never sidesteps. The turn builds up and swings on after you let go, steering back undoes it quickly, the view trails behind and leans into it.
+- **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next, then over the fence.
 - **Shop:** gifts buy sleds. The Christmas sled (100 gifts) has fairy lights, a bow and a penguin who watches you ride. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
 - **P** pauses, **M** mutes. Gamepads work too.

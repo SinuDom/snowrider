@@ -13,4 +13,4 @@ export function profile(s, q = sectionAt(s)) { const t = s - q.a; return q.y - L
 export function snow(x, s) { const a = Math.abs(x); return profile(s) + 2 * smooth(16, 28.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
 export function inside(f, x, s) { let c = false; const p = f.pts; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > s !== p[j][1] > s && x < ((p[j][0] - p[i][0]) * (s - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
 // What a sled would actually be standing on. Null over a hole.
-export function ground(x, s) { const q = sectionAt(s); if (q.void && s > q.void[0] && s < q.void[1]) { for (const f of q.floes) if (Math.abs(f.s - s) < 7.5 && Math.abs(f.x - x) < 7 && inside(f, x, s)) return profile(s, q) + f.up; return null; } return snow(x, s); }
+export function ground(x, s) { const q = sectionAt(s); if (q.void && s > q.void[0] && s < q.void[1]) { for (const f of q.floes) if (Math.abs(f.s - s) < f.long + 1 && Math.abs(f.x - x) < f.wide + 1 && inside(f, x, s)) return profile(s, q) + f.up; return null; } return snow(x, s); }
