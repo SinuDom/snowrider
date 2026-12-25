@@ -1,7 +1,7 @@
 // Snow in the air, chunks off the sled, the burst when you land, and confetti for a best run.
 import * as THREE from "three";
 import { material, rgb } from "./paint.js";
-const N = 1200, PARTY = ["#ff4b3a", "#ffc928", "#3c7dff", "#39c978", "#ff8a1f"].map(rgb), WHITE = rgb("snow"), ICE = [rgb("#c4f1f7"), rgb("#d9f8fc"), rgb("#aee2ee")];
+const BLUE = rgb("#2f80ff"), N = 1200, PARTY = ["#ff4b3a", "#ffc928", "#3c7dff", "#39c978", "#ff8a1f"].map(rgb), WHITE = rgb("snow"), ICE = [rgb("#c4f1f7"), rgb("#d9f8fc"), rgb("#aee2ee")];
 export class Fx {
   constructor(scene) {
     const g = new THREE.IcosahedronGeometry(1, 0); g.setAttribute("hue", new THREE.InstancedBufferAttribute((this.h = new Float32Array(N * 3)), 3)); const lit = material(THREE.DoubleSide); lit.fragmentShader = lit.fragmentShader.replace("float w=", "k=mix(.72,1.,k);float w="); this.o = new THREE.InstancedMesh(g, lit, N); this.o.frustumCulled = false; scene.add(this.o); this.b = Array.from({ length: N }, () => ({ t: 0 })); this.k = 0; this.d = new THREE.Object3D(); this.zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) this.o.setMatrixAt(i, this.zero);
@@ -10,6 +10,7 @@ export class Fx {
   }
   spit(x, y, z, vx, vy, vz, size, life, hue, g = 9) { const i = (this.k = (this.k + 1) % N), b = this.b[i]; Object.assign(b, { t: life, T: life, x, y, z, vx, vy, vz, size, g, a: Math.random() * 6, w: Math.random() * 14 - 7, rest: false }); this.h.set(hue, i * 3); this.o.geometry.attributes.hue.needsUpdate = true; }
   chunk(...a) { this.spit(...a, ICE[(Math.random() * 3) | 0]); } shard(...a) { this.spit(...a, WHITE); } party(...a) { this.spit(...a, PARTY[(Math.random() * 5) | 0], 3); }
+  blue(g) { const r = () => Math.random() * 2 - 1; for (let i = 0; i < 12; i++) this.spit(g.x + r() * 0.4, g.y + 0.5, -g.s + r() * 0.4, r() * 3, 2 + Math.random() * 2.5, r() * 3, 0.05 + Math.random() * 0.06, 0.7 + Math.random() * 0.4, BLUE); }
   clear() { this.floor = null; for (const b of this.b) b.t = 0; for (let i = 0; i < N; i++) this.o.setMatrixAt(i, this.zero); this.o.instanceMatrix.needsUpdate = true; }
   update(dt, eye, time) { this.u.eye.value.copy(eye); this.u.t.value = time; for (let i = 0; i < N; i++) { const b = this.b[i]; if (b.t <= 0) continue; b.t -= dt; if (b.t <= 0) { this.o.setMatrixAt(i, this.zero); continue; } b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.a += b.w * dt; if (this.floor && !b.rest && b.vy < 0) { const y = this.floor(b.x, b.z); if (b.y < y + 0.01 && b.y > y - 1) { b.y = y + 0.01; b.vx = b.vy = b.vz = b.g = b.w = 0; b.rest = true; } } const k = b.size * Math.min(1, (b.t / b.T) * 2.2); this.d.position.set(b.x, b.y, b.z); this.d.rotation.set(b.a, b.a * 0.7, b.a * 0.3); this.d.scale.set(k, k * 0.7, k); this.d.updateMatrix(); this.o.setMatrixAt(i, this.d.matrix); } this.o.instanceMatrix.needsUpdate = true; }
 }

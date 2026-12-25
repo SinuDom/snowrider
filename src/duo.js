@@ -2,13 +2,13 @@
 import * as THREE from "three";
 import { Link } from "./link.js";
 import { Sled } from "./sled.js";
-import { ground } from "./hill.js";
+import { ground, land as snow } from "./hill.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 5, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 6, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
 export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake, cross }) {
   for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, mine = null, face = 0, timers = [];
-  const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
+  const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), look = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
   const clean = () => { pal.reset(); pal.root.visible = false; Object.assign(F, { buf: [], off: null, s: 0, x: 0, y: 0, v: 0, air: false, score: 0, out: false, gone: false, end: null, since: 0, heard: 0, spit: 0 }); }; clean();
   const show = (v) => { view = v; if (v) document.body.dataset.duo = v; else delete document.body.dataset.duo; $("duo").inert = !["start", "wait", "busy", "room"].includes(v); $("sum").inert = v !== "sum"; }, oops = (t = "") => ($("oops").textContent = t), tell = (t = "") => { $("tell").textContent = t; $("tell").classList.remove("in"); void $("tell").offsetWidth; $("tell").classList.toggle("in", !!t); };
   const later = (f, ms) => timers.push(setTimeout(f, ms)), hush = () => { timers.forEach(clearTimeout); timers = []; for (const e of document.querySelectorAll("#sum .fly")) e.remove(); };
@@ -40,7 +40,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
   function hurry() { if (view !== "run" || F.out || F.end || F.off === null || performance.now() / 1000 - F.heard > 1.5) return 1; const e = P.s - F.s - (front ? GAP : -GAP); return 1 - (e > 0 ? Math.min(0.26, e * 0.02) : Math.max(-0.16, e * 0.016)); }
   function broke() { // your friend's crash, happening in front of you
     const m = F.end, near = () => clamp(1.15 - cam.position.distanceTo(pal.root.position) / 70, 0, 1); F.out = true; F.since = 0; F.score = F.last; $("mate-n").textContent = F.score; pop($("mate")); if (Math.abs(F.s - P.s) > 280 && !filming) { pal.root.visible = false; return; }
-    pal.root.position.set(m.at[0], m.at[1], m.at[2]); pal.root.rotation.set(...m.rot); pal.root.updateMatrixWorld(true); const at = { x: m.at[0], s: -m.at[2] }; pal.crack({ v: new THREE.Vector3(...m.vel.map((q) => clamp(q, -40, 40))), spin: clamp(m.spin, -5, 5), at, ...solids(at), crackle: () => near() > 0.3 && sound.snap(), knock: (f) => near() > 0.3 && f > 1.6 && sound.knock(Math.min(1, f / 11) * near()) }); pal.smash(); if (near() > 0.15) sound.crash(false);
+    if (filming) cam.position.add(v4.set(...m.at).sub(pal.root.position)); pal.root.position.set(m.at[0], m.at[1], m.at[2]); pal.root.rotation.set(...m.rot); pal.root.updateMatrixWorld(true); const at = { x: m.at[0], s: -m.at[2] }; pal.crack({ v: new THREE.Vector3(...m.vel.map((q) => clamp(q, -40, 40))), spin: clamp(m.spin, -5, 5), at, ...solids(at), crackle: () => near() > 0.3 && sound.snap(), knock: (f) => near() > 0.3 && f > 1.6 && sound.knock(Math.min(1, f / 11) * near()) }); pal.smash(); if (near() > 0.15) sound.crash(false);
     const r = () => Math.random() * 2 - 1, y = Math.sin(m.rot[1]), c = Math.cos(m.rot[1]); for (let i = 0; i < 50; i++) fx.shard(m.at[0] - y * 1.4 + r() * 0.5, m.at[1] + Math.random() * 0.5, m.at[2] - c * 1.4 + r() * 0.5, m.vel[0] * 0.2 + r() * 4.5, 0.6 + Math.random() * 4.6, m.vel[2] * 0.2 + r() * 4.5, 0.02 + Math.random() * 0.07, 0.9 + Math.random() * 0.8); if (view === "run" && !mine) tell("Your friend crashed! Keep going!");
   }
   const pop = (e) => { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); };
@@ -50,21 +50,21 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
       const t = now - F.off - LAG; while (b.length > 2 && b[1][1] <= t) b.shift(); const A = b[0], B = b[1] || A, k = B === A ? 0 : clamp((t - A[1]) / (B[1] - A[1]), 0, 1), q = (i) => lerp(A[i], B[i], k), on = clamp(t - B[1], 0, 0.2) * (F.end ? 0 : 1); if (t >= A[1] - 0.5) { r.position.set(q(2), q(3), q(4) - on * B[9]); r.rotation.set(q(5), q(6), q(7)); pal.tip.rotation.z = q(8); F.v = q(9); F.air = B[10] > 0; if (B[11] !== F.score && t >= B[1]) { F.score = clamp(Math.floor(B[11]), 0, 99999); $("mate-n").textContent = F.score; pop($("mate")); } }
       if (!F.air && F.v > 10) for (F.spit += real * 45; F.spit > 1; F.spit--) { const e = Math.random() < 0.5 ? -1 : 1, z = Math.random() * 1.8 - 0.9; fx.chunk(r.position.x + e * 0.58, r.position.y + 0.04, r.position.z + z, e * (0.4 + Math.random()), 0.4 + Math.random() * 1.2, -F.v * 0.8, 0.03 + Math.random() * 0.06, 0.2 + Math.random() * 0.25); }
     }
-    const far = F.s; F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (F.s - far < 6) cross(F, far); if (view === "run" && F.s < 75) wake(F, r.position, -r.rotation.y, real); if (F.end && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
+    const far = F.s; F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (F.s - far < 6) { cross(F, far); for (const g of run.gifts) if (g.on && g.kind === "gift" && g.s > far - 1.35 && g.s < F.s + 1.35 && Math.hypot(g.x - F.x, Math.max(0, far - g.s, g.s - F.s)) < 1.35 && Math.abs(g.y - F.y) < 1.9) gifted(g, filming); } /* a present your friend has taken turns blue */ if (view === "run" && F.s < 75) wake(F, r.position, -r.rotation.y, real); if (F.end && (!mine || filming || view !== "run") && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
   }
   // Before the hill is drawn: where your friend is, the countdown, and what you send them.
   function move(real) {
     if (view !== "run" && view !== "count" && view !== "sum") return; friend(real);
     if (view === "count") { count -= real / 0.8; const c = Math.ceil(count); if (c !== shown && c > 0) { shown = c; tell(String(c)); sound.tick(); } if (count <= 0) { show("run"); tell("Go!"); sound.point(); go(); } }
     if (view !== "run") return; if (!mine) { sent += real; if (sent > 0.045) { sent = 0; const m = me(); link?.send([n, +(performance.now() / 1000).toFixed(4), ...m.map((q) => +q.toFixed(3))]); } }
-    else if (F.out && (wait += real) > (F.gone ? 1.2 : 0) && F.since > 1.7 && mine.t > 1.7) sum();
+    else if (F.out && (wait += real) > (F.gone ? 1.2 : 0) && F.since > (filming && !F.gone ? 3.2 : 1.7) && mine.t > 1.7) sum();
   }
   function crashed(o) { mine = { score: P.score, t: 0 }; link?.say({ t: "over", n, time: performance.now() / 1000, score: P.score, ...o }); tell(); }
   // You are out: after your own crash, ride along behind your friend.
   function film(real, since) {
     if (mine) mine.t = since; if (!filming) { if (!mine || view !== "run" || since < 1.9 || F.out || F.off === null) return false; filming = true; face = pal.root.rotation.y; tell("You're out! Watching your friend"); }
-    const p = pal.root.position; if (!F.out) { face = damp(face, pal.root.rotation.y * 0.85, 6, real); cam.position.set(p.x + Math.sin(face) * 3.9, p.y + 2.15, p.z + Math.cos(face) * 3.9); v3.set(p.x - Math.sin(face) * 5, p.y + 0.35, p.z - Math.cos(face) * 5); sound.ride(F.v, F.air, 0); for (const g of run.gifts) if (g.on && Math.hypot(g.x - F.x, g.s - F.s) < 1.35) gifted(g); }
-    else { sound.quiet(); if (pal.bits) { v4.set(0, 0, 0); for (const b of pal.bits.bits) v4.addScaledVector(b.mesh.position, 1 / pal.bits.bits.length); v3.lerp(v4, 1 - Math.exp(-5 * real)); } } m4.lookAt(cam.position, v3, up); cam.quaternion.setFromRotationMatrix(m4); return true;
+    const p = pal.root.position; if (!F.out) { face = damp(face, pal.root.rotation.y * 0.85, 6, real); cam.position.set(p.x + Math.sin(face) * 3.9, p.y + 2.15, p.z + Math.cos(face) * 3.9); look.set(p.x - Math.sin(face) * 5, p.y + 0.35, p.z - Math.cos(face) * 5); sound.ride(F.v, F.air, 0); }
+    else { sound.quiet(); if (pal.bits) { v4.set(0, 0, 0); for (const b of pal.bits.bits) v4.addScaledVector(b.mesh.position, 1 / pal.bits.bits.length); look.lerp(v4, 1 - Math.exp(-7 * real)); const d = cam.position.distanceTo(v4); if (d > 4.6) { cam.position.lerp(v4, (1 - Math.exp(-4.5 * real)) * (1 - 4.6 / d)); cam.position.y = Math.max(cam.position.y, snow(cam.position.x, -cam.position.z) + 1.3); } } } m4.lookAt(cam.position, look, up); /* stays on the pieces, and follows them */ cam.quaternion.setFromRotationMatrix(m4); return true;
   }
   // After the camera is set: the name over your friend, and whether to look back.
   function tags() {
