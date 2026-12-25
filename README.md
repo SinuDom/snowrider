@@ -11,7 +11,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Fences:** every fence breaks when you ride through it.
 - **Roofs:** the low cabins in the village have snow on the roof. Jump on, take the present, ride off.
 - **Ice islands:** small islands grown together in clumps over the void. Land on one, jump to the next.
-- **Cliff tops:** a big jump off a double rock can carry you up on to the cliffs. There is snow, trees, presents and always a way through, and you can drop back into the valley. Tests: `scripts/high.mjs`.
+- **Cliff tops:** a big jump off a double rock can carry you up on to the cliffs. There is snow, trees, presents and always a way through, and you can drop back into the valley. Every 500 m or so a wall of rock cuts the cliff top off and you have to: signs point the way, and the valley below is cleared for landing. Tests: `scripts/high.mjs`.
 - **Shop:** gifts buy sleds. The Christmas sled (100 gifts) has fairy lights, a bow and a penguin who watches you ride. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
 - **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.

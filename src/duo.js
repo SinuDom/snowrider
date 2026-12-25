@@ -5,7 +5,7 @@ import { Sled } from "./sled.js";
 import { ground, land as snow } from "./hill.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 6, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 7, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
 export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake, cross }) {
   for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, mine = null, face = 0, timers = [];
   const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), look = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
