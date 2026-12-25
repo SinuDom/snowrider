@@ -16,7 +16,7 @@ export const sound = {
     if (C.state !== "running") C.resume();
   },
   toggle(v = !on) { on = v; if (out) out.gain.setTargetAtTime(on ? 1 : 0, C.currentTime, 0.02); return on; },
-  ride(v, air, turn, rush = 0) { if (!C) return; const t = C.currentTime, k = Math.min(1.25, v / 38), w = Math.abs(turn), snow = air ? 0 : 1, set = (n, g, q = 0.03) => L[n].g.setTargetAtTime(g, t, q); set("hush", snow * (0.2 + k * 0.36), 0.022); set("body", snow * (0.15 + k * 0.19) * (1 + rush * 0.5), 0.02); set("crunch", snow * (0.3 + k * 0.42), 0.012); set("carve", snow * w * (0.15 + k * 0.4), 0.05); set("wind", (air ? 1.3 : 0.2) * (0.3 + k * 0.7) + rush * 2.6, 0.08); L.wind.s.playbackRate.setTargetAtTime(0.6 + rush * 0.75, t, 0.15); L.body.s.playbackRate.setTargetAtTime(0.8 + k * 0.25, t, 0.1); L.hush.s.playbackRate.setTargetAtTime(0.8 + k * 0.3, t, 0.1); tone.gain.setTargetAtTime(-4 + k * 4, t, 0.1); side.pan.setTargetAtTime(-turn * 0.45, t, 0.05); },
+  ride(v, air, turn, rush = 0) { if (!C) return; const t = C.currentTime, k = Math.min(1.25, v / 38), w = Math.abs(turn), hold = 1 - (this.broke?.k ?? 0) * Math.exp(-Math.max(0, t - (this.broke?.t ?? 0)) / 0.32), snow = air ? 0 : hold, set = (n, g, q = 0.03) => L[n].g.setTargetAtTime(g, t, q); set("hush", snow * (0.2 + k * 0.36), 0.022); set("body", snow * (0.15 + k * 0.19) * (1 + rush * 0.5), 0.02); set("crunch", snow * (0.3 + k * 0.42), 0.012); set("carve", snow * w * (0.15 + k * 0.4), 0.05); set("wind", (air ? 1.3 : 0.2) * (0.3 + k * 0.7) + rush * 2.6, 0.08); L.wind.s.playbackRate.setTargetAtTime(0.6 + rush * 0.75, t, 0.15); L.body.s.playbackRate.setTargetAtTime(0.8 + k * 0.25, t, 0.1); L.hush.s.playbackRate.setTargetAtTime(0.8 + k * 0.3, t, 0.1); tone.gain.setTargetAtTime(-4 + k * 4, t, 0.1); side.pan.setTargetAtTime(-turn * 0.45, t, 0.05); },
   quiet() { if (C) for (const [n, l] of Object.entries(L)) l.g.setTargetAtTime(n === "wind" ? 0.1 : 0, C.currentTime, 0.04); },
   jump() { hiss(0.13, 3400, 1700, 0.22); }, land(k) { hit(82, 38, 0.2, 0.45 + k * 0.4); hiss(0.13, 520, 260, 0.5 + k * 0.4); hiss(0.4, 3000, 1500, 0.22 + k * 0.3); hiss(0.16, 5200, 3600, 0.12 + k * 0.15, 0.03); },
   gift() { [79, 84, 88].forEach((n, i) => bell(hz(n), 0.42, 0.22, i * 0.065)); }, point() { hit(880, 1320, 0.07, 0.10, "triangle"); },
@@ -24,6 +24,14 @@ export const sound = {
   crash(fell) { hit(130, 38, 0.45, 0.95); hit(230, 70, 0.14, 0.5, "triangle"); hiss(0.35, 1300, 300, 0.9); hiss(0.7, 500, 160, 0.4, 0.05); if (fell) hit(300, 70, 0.6, 0.14, "triangle", 0.05); this.last = 0; },
   snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
   knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = 150 + Math.random() * 190; hit(f, f * 0.5, 0.09, 0.16 + 0.42 * k, "triangle"); hiss(0.07, 900, 350, 0.2 + 0.4 * k); },
+  // Through a fence: the thump of the sled, the rails cracking one after the other, then planks knocking together. k: how near it is.
+  fence(k = 1) {
+    if (!C || k < 0.05) return; this.broke = { t: C.currentTime, k: 0.9 * k }; const r = Math.random, p = 0.88 + r() * 0.26; /* the snow makes room for it */ hit(150 * p, 40, 0.34, 1.5 * k); hit(72, 34, 0.3, 0.9 * k); hiss(0.2, 560, 170, 1.7 * k);
+    for (const [d, v] of [[0, 1], [0.026 + r() * 0.014, 0.75], [0.07 + r() * 0.03, 0.5]]) { hiss(0.055, 1900 * p, 800, 2.4 * v * k, d); hit(400 * p * (0.85 + r() * 0.3), 120, 0.1, 0.85 * v * k, "square", d); }
+    for (let i = 0; i < 6; i++) { const f = (230 + r() * 330) * p, d = 0.07 + i * 0.05 + r() * 0.04, v = (0.7 - i * 0.08) * k; hit(f, f * 0.82, 0.1, v, "triangle", d); hit(f * 2.7, f * 2.3, 0.045, v * 0.4, "sine", d); hiss(0.03, 1800, 900, v * 0.7, d); }
+  },
+  // A plank coming down on the snow.
+  plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.035) return; this.fell = C.currentTime; const f = 210 + Math.random() * 260; hit(f, f * 0.75, 0.09, 0.45 * k, "triangle"); hit(f * 2.6, f * 2.2, 0.04, 0.16 * k); hiss(0.1, 900, 380, 0.5 * k); },
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
   dive() { hit(150, 90, 0.16, 0.35, "square"); hiss(0.12, 700, 300, 0.4); hiss(1.9, 170, 900, 0.6, 0.05, out, undefined, 0.9); hit(38, 62, 1.8, 0.4, "sine", 0.05); },
   whump(k) { hit(92, 26, 0.55, 0.95 * k); hiss(0.45, 620, 130, 1.1 * k); hiss(0.9, 2300, 600, 0.6 * k, 0.03); for (let i = 0; i < 6; i++) hiss(0.06, 1400 + Math.random() * 1200, 600, 0.35 * k, 0.06 + i * 0.05 + Math.random() * 0.04); },
