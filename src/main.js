@@ -8,7 +8,7 @@ import { WALL, ground, pace, profile, sections, snow, wallAt } from "./hill.js";
 import { sound } from "./audio.js";
 import { shop } from "./shop.js";
 import { together } from "./duo.js";
-import { STARS, Start, foot, spray as throwUp } from "./start.js";
+import { FLAT, STARS, Start, foot, spray as throwUp } from "./start.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
 const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location.search), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
 const TURN = 1.5, PULL = 2.4, GRAV = 9.9, LIFT = 5.8, KEY = "sled-hill"; let save = { best: 0, plays: 0, gifts: 0, sound: true }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* private window */ } const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
@@ -27,7 +27,7 @@ let low = false, mode = "title", time = 0, slide = 1, endT = 0, bump = 0, bumpV 
 function begin(seed = (Math.random() * 1e9) | 0) { run.reset(seed); show.reset(); sled.reset(); fx.clear(); trail.length = 0; shot.at = 0; shot.impact = shot.tree = null; document.body.removeAttribute("data-crash"); Object.assign(P, { x: 0, s: 0, y: snow(0, 0), v: 9, go: 0, yaw: 0, rate: 0, look: 0, tip: 0, deck: null, vy: 0, air: false, airT: 0, coyote: 0, want: 0, pitch: -0.1, roll: 0, lean: 0, s0: 0, score: 0, gifts: 0, spit: 0 }); bump = bumpV = 0; endT = 0; shown = 0; sign.position.set(-4.6, snow(-4.6, 5.5), -5.5); sign.rotation.set(-0.03, 0.34, 0.02); $("gifts").textContent = "0"; $("star").className = ""; }
 const show = new Start({ fx, sound, calm });
 function title() { mode = "title"; begin(7); show.reset(); slide = 0; letter(); ui(); }
-function play() { sound.start(); sound.music(false); low = mode !== "title"; slide = 0.001; begin(); show.begin(); mode = "ride"; ui(); if (save.plays < 2) { $("how").textContent = touch ? "Hold left or right to steer. Swipe up to jump." : "← → to steer. ↑ to jump."; $("how").className = "on"; setTimeout(() => ($("how").className = ""), 3600); } document.activeElement?.blur(); }
+function play() { sound.start(); sound.music(false); low = mode !== "title"; slide = 0.001; begin(); show.begin(); mode = "ride"; ui(); if (save.plays < 2) { $("how").textContent = touch ? "Hold left or right to steer. Swipe up to jump." : "← → to steer. ↑ to jump."; $("how").className = "on"; setTimeout(() => ($("how").className = ""), 5600); } document.activeElement?.blur(); }
 // Back to the start screen. Leaving a paused run still keeps its gifts and stars.
 function home() { if (mode === "pause" && !duo.on) { save.plays++; save.gifts += P.gifts; save.best = Math.max(save.best, P.score); keep(); } title(); keys.clear(); tips.clear(); input.x = 0; sound.start(); sound.quiet(); sound.music(true); document.activeElement?.blur(); }
 function pause(v) { if (v && mode === "ride") { mode = "pause"; sound.quiet(); } else if (!v && mode === "pause") mode = "ride"; ui(); }
@@ -46,7 +46,7 @@ function ride(dt) {
   if (!P.air) { if (g === null || g < y - 0.004) { P.air = true; P.airT = 0; P.y = y; P.vy -= GRAV * dt; } else { P.vy = clamp((g - P.y) / dt, -26, P.slope * P.v + 0.9); P.y = g; } }
   else { P.airT += dt; P.vy -= GRAV * dt; P.y = y; if (g !== null && y <= g) { if (g - y > 0.75) return crash("the edge"); const hit = clamp((P.slope * P.v - P.vy) / 9, 0, 1); P.air = false; P.y = g; P.vy = clamp(P.slope * P.v, -26, 6); if (P.airT > 0.22) { bumpV -= 1.4 + hit * 2.6; sound.land(hit); burst(16 + 46 * Math.min(1, P.airT)); } } else if (g === null && y < profile(P.s) - 3) return crash("gap"); }
   const skim = g !== null && P.y - g < 0.35 && P.vy < (P.slope ?? -0.12) * P.v + 0.8; // barely off the snow still counts as on it
-  if (P.want > 0 && (!P.air || P.coyote > 0 || skim)) { P.vy = Math.max(P.vy, (P.slope ?? -0.12) * P.v) + LIFT; P.air = true; P.airT = 0.23; P.coyote = P.want = 0; P.y += 0.02; bumpV += 0.7; sound.jump(); }
+  if (P.s < FLAT) P.want = 0; if (P.want > 0 && (!P.air || P.coyote > 0 || skim)) { P.vy = Math.max(P.vy, (P.slope ?? -0.12) * P.v) + LIFT; P.air = true; P.airT = 0.23; P.coyote = P.want = 0; P.y += 0.02; bumpV += 0.7; sound.jump(); }
   if (P.air) P.deck = null;
   if (Math.abs(P.x) > wallAt(P.s, Math.sign(P.x)) - 0.55) return crash("the cliff");
   for (const o of run.solid) { const ds = o.s - P.s; if (o.deck) { if (Math.abs(ds) < 9 && onDeck(o, P.x, P.s, 0.3) && P.y < deckTop(o, P.s) - 0.62) return crash(named(o.kind), o); continue; } if (ds > 5 || ds < -5 || P.y > o.top - 0.08) continue; if (o.half ? Math.abs(ds) < o.deep + 0.35 && Math.abs(o.x - P.x) < o.half + 0.3 : Math.hypot(o.x - P.x, ds) < o.r + 0.28 || Math.hypot(o.x - P.x - sx * 1.25, ds - sc * 1.25) < o.r * 0.85) return crash(named(o.kind), o); }

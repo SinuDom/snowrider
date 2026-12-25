@@ -1,6 +1,6 @@
 // How every run begins: over the edge and down the drop, up to normal riding speed, then straight on into the ride at that same speed.
 import { clamp, damp, smooth } from "./util.js";
-export const DIVE = [11, 55], CLEAR = 85, STARS = 73, CRUISE = 25; // metres down the hill; and normal riding speed, which the drop builds up to and never passes
+export const DIVE = [11, 55], CLEAR = 85, STARS = 73, CRUISE = 25, FLAT = 62; // no jumping before FLAT: a sled in the air gets no push from the hill. Metres down the hill; and normal riding speed, which the drop builds up to and never passes
 // Fine snow thrown off both sides of the nose where the drop meets the flat.
 export const foot = (s) => smooth(DIVE[1] - 9, DIVE[1] - 3, s) * (1 - smooth(DIVE[1] + 1, DIVE[1] + 14, s));
 export function spray(fx, p, yaw, v, k, real, left) {
