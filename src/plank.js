@@ -1,4 +1,10 @@
 // One plank with a curled nose. Every sled is built on these.
 import { Tris } from "./paint.js";
 export const PATH = [[1.05, 0.1], [0.2, 0.1], [-0.55, 0.1], [-1.0, 0.16], [-1.28, 0.3], [-1.42, 0.5], [-1.4, 0.68]];
+const cum = [0]; for (let i = 1; i < PATH.length; i++) cum.push(cum[i - 1] + Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1])); 
+export const LONG = cum.at(-1);
+const tilt = PATH.map((_, i) => { const a = PATH[Math.max(0, i - 1)], b = PATH[Math.min(PATH.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
+// Which straight bit of the path a point is on, and where a point s metres along it is, x across and up off the wood.
+export const bit = (s) => { let i = 0; while (i < cum.length - 2 && s > cum[i + 1]) i++; return i; };
+export function along(s, x, up) { s = Math.min(LONG, Math.max(0, s)); let i = 0; while (i < cum.length - 2 && s > cum[i + 1]) i++; const t = (s - cum[i]) / (cum[i + 1] - cum[i]), m = (a, b) => a + (b - a) * t; return [x, m(PATH[i][1], PATH[i + 1][1]) + up * m(tilt[i][1], tilt[i + 1][1]), m(PATH[i][0], PATH[i + 1][0]) + up * m(tilt[i][0], tilt[i + 1][0])]; }
 export function plank(x, w, seed, { top = ["#8f665c", "#966c61"], under = "bark2", edge = "#6d4a43" } = {}) { const t = new Tris(), T = 0.07, n = PATH.length, pt = (i, e, up) => { const [z, y] = PATH[i], a = PATH[Math.max(0, i - 1)], b = PATH[Math.min(n - 1, i + 1)], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy); return [x + (e * w) / 2, y + (up * T * -dz) / l, z + (up * T * dy) / l]; }; for (let i = 0; i < n - 1; i++) { const h = top[(i + seed + 1) % 2]; t.quad(pt(i, -1, 1), pt(i, 1, 1), pt(i + 1, 1, 1), pt(i + 1, -1, 1), h); t.quad(pt(i, -1, 0), pt(i + 1, -1, 0), pt(i + 1, 1, 0), pt(i, 1, 0), under); for (const e of [-1, 1]) t.quad(pt(i, e, 0), pt(i, e, 1), pt(i + 1, e, 1), pt(i + 1, e, 0), edge); } for (const i of [0, n - 1]) t.quad(pt(i, -1, 0), pt(i, 1, 0), pt(i, 1, 1), pt(i, -1, 1), edge); return t.build(); }

@@ -21,8 +21,12 @@ export const sound = {
   music(v) { playing = v; if (C) { tune.gain.setTargetAtTime(v ? 0.55 : 0, C.currentTime, v ? 0.05 : 0.18); if (v) { beat = 0; next = C.currentTime + 0.08; } } },
   jump() { hiss(0.13, 3400, 1700, 0.22); }, land(k) { hit(82, 38, 0.2, 0.45 + k * 0.4); hiss(0.13, 520, 260, 0.5 + k * 0.4); hiss(0.4, 3000, 1500, 0.22 + k * 0.3); hiss(0.16, 5200, 3600, 0.12 + k * 0.15, 0.03); },
   gift() { [79, 84, 88].forEach((n, i) => bell(hz(n), 0.42, 0.22, i * 0.065)); }, point() { hit(880, 1320, 0.07, 0.10, "triangle"); },
-  crash() { hit(130, 45, 0.3, 0.9); hiss(0.4, 1500, 350, 0.9); for (let i = 0; i < 8; i++) { const t = i * 0.035 + Math.random() * 0.05; hit(260 + Math.random() * 420, 120, 0.055, 0.4, "square", t); hiss(0.05, 1500 + Math.random() * 1500, 700, 0.5, t); } },
-  drop() { hit(520, 90, 0.75, 0.22, "triangle"); hit(90, 36, 0.35, 0.8, "sine", 0.75); hiss(0.4, 900, 250, 0.7, 0.75); }, tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
+// Heard at the speed you see it: a long low boom, then every crack on its own.
+  brace(len) { hiss(len, 110, 420, 0.7); hit(46, 74, len, 0.34); },
+  crash(fell) { hit(105, 27, 1.15, 0.95); hit(210, 60, 0.3, 0.5, "triangle"); hiss(0.9, 900, 160, 0.85); hiss(1.5, 420, 130, 0.45, 0.1); if (fell) hit(380, 70, 1.3, 0.16, "triangle", 0.1); this.last = 0; },
+  snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
+  knock(k, rate) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = (150 + Math.random() * 190) * (0.55 + 0.45 * rate); hit(f, f * 0.5, 0.09 + 0.1 * (1 - rate), 0.16 + 0.42 * k, "triangle"); hiss(0.07 + 0.1 * (1 - rate), 900 * (0.5 + 0.5 * rate), 350, 0.2 + 0.4 * k); },
+  tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
 };
 function env(g, t, a, v, len) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }
 function hit(a, b, len, v, type = "sine", d = 0, to = out, at) { if (!C) return; const t = (at ?? C.currentTime) + d, o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); env(g, t, 0.003, v, len); o.connect(g).connect(to); o.start(t); o.stop(t + len + 0.02); }
