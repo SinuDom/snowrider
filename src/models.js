@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import * as THREE from "three"; import { crowd } from "./gfx.js";
 import { Tris, facet, join, material } from "./paint.js";
 import { lerp, rng } from "./util.js";
 const PI = Math.PI, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n, 1), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
@@ -46,7 +46,7 @@ export class Props {
     this.scene = scene; const m = material(THREE.DoubleSide), two = m; const S = {
       pineA: [pine(3, 8.4, 2.2, 4), 90, m], pineB: [pine(6, 6.6, 1.85, 4), 90, m], pineC: [pine(9, 10.5, 2.5, 5), 70, m], bareA: [bare(5), 40, two], bareB: [bare(12), 40, two], stumpA: [stump(2), 220, two], stumpB: [stump(8), 220, two], manA: [snowman(4), 80, m], manB: [snowman(20), 80, m], manC: [snowman(33, true), 40, m],
       rockA: [stone(3, 0.72, 0.75), 110, m], rockB: [slab(14), 60, m], ledgeA: [ledge(3, 1.15), 16, m], ledgeB: [ledge(8, 2.3), 16, m], ledgeC: [ledge(12, 3.4), 16, m], double: [double(), 12, m], pillar: [pillar(5), 50, m], pillarB: [pillar(17), 50, m], fence: [fence(), 130, m], warning: [warning(), 60, two], arrowL: [arrow(-1), 12, two], arrowR: [arrow(1), 12, two], cabin: [cabin(2), 44, two], hut: [cabin(2, true), 24, two], post: [facet(box(0.2, 1.5, 0.2), "plank"), 24, m], board: [facet(box(1.55, 0.17, 0.09), "plank"), 48, m], fallen: [fallen(), 20, m], fire: [fire(), 12, two], flames: [flames(), 12, m], gift: [gift(), 50, m], giftB: [gift("#2f80ff"), 50, m], barrel: [barrel(), 24, m], frame: [frame(), 14, m], ball: [facet(ball(1.25, 1), "snow", { jit: 0.06 }), 24, m] };
-    this.pools = {}; for (const [k, [g, n, mat]] of Object.entries(S)) { const o = new THREE.InstancedMesh(g, mat, n * 4); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); this.pools[k] = { o, list: [] }; }
+    this.pools = {}; for (const [k, [g, n, mat]] of Object.entries(S)) { this.pools[k] = { o: crowd(scene, g, mat, n * 4), list: [] }; }
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.sc = new THREE.Vector3(); this.dirty = new Set();
   }
   add(kind, x, y, s, { ry = 0, rx = 0, rz = 0, k = 1 } = {}) { const p = this.pools[kind], it = { kind, x, y, s, rx, ry, rz, k, on: true }; p.list.push(it); this.dirty.add(kind); return it; }
@@ -55,5 +55,5 @@ export class Props {
   touch(it) { this.dirty.add(it.kind); }
   sweep(s) { for (const [k, p] of Object.entries(this.pools)) { const n = p.list.length; p.list = p.list.filter((i) => i.s > s && i.on); if (p.list.length !== n) this.dirty.add(k); } }
   clear() { for (const [k, p] of Object.entries(this.pools)) { p.list = []; this.dirty.add(k); } }
-  draw() { for (const k of this.dirty) { const { o, list } = this.pools[k], n = Math.min(list.length, o.instanceMatrix.count); if (list.length > n) console.warn("too many", k, list.length); for (let i = 0; i < n; i++) { const t = list[i]; o.setMatrixAt(i, this.m.compose(this.v.set(t.x, t.y, -t.s), this.q.setFromEuler(this.e.set(t.rx, t.ry, t.rz, "YXZ")), this.sc.setScalar(t.k))); } o.count = n; o.instanceMatrix.needsUpdate = true; } this.dirty.clear(); }
+  draw() { for (const k of this.dirty) { const { o, list } = this.pools[k], n = Math.min(list.length, o.size); if (list.length > n) console.warn("too many", k, list.length); for (let i = 0; i < n; i++) { const t = list[i]; o.put(i, this.m.compose(this.v.set(t.x, t.y, -t.s), this.q.setFromEuler(this.e.set(t.rx, t.ry, t.rz, "YXZ")), this.sc.setScalar(t.k))); } o.show(n); } this.dirty.clear(); }
 }
