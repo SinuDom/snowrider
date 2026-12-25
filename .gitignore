@@ -1,5 +1,3 @@
 node_modules/
 .shots/
 dist/
-private/
-netlify/lib/
