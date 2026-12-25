@@ -11,7 +11,9 @@ export class Sled {
   // Each part turns about its own middle when the sled comes apart.
   build(k) { const set = MAKE[k](); for (const o of set.parts) { o.frustumCulled = false; for (const e of o.children) e.frustumCulled = false; if (o.userData.feet) continue; o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); for (const e of [o, ...o.children]) e.geometry.translate(-c.x, -c.y, -c.z); o.userData.c = c; } return set; }
   wear(k) { this.skin = k; if (!this.bits) this.reset(); } // a broken sled changes when it is whole again
-  reset() { this.bits?.clear(); this.bits = null; this.tip.visible = true; for (const o of this.parts) o.removeFromParent(); this.set = this.made[this.skin] ??= this.build(this.skin); this.parts = this.set.parts; for (const o of this.parts) { this.tip.add(o); o.position.copy(o.userData.c); o.rotation.set(0, 0, 0); o.scale.setScalar(1); } this.tip.rotation.set(0, 0, 0); this.tip.position.set(0, 0, 0); }
+  reset() { this.bits?.clear(); this.next?.clear(); this.bits = this.next = null; this.tip.visible = true; for (const o of this.parts) o.removeFromParent(); this.set = this.made[this.skin] ??= this.build(this.skin); this.parts = this.set.parts; for (const o of this.parts) { this.tip.add(o); o.position.copy(o.userData.c); o.rotation.set(0, 0, 0); o.scale.setScalar(1); } this.tip.rotation.set(0, 0, 0); this.tip.position.set(0, 0, 0); }
   update(time, rate, air) { this.set.update?.(time, rate, air, !!this.bits); }
-  smash(o) { this.root.updateMatrixWorld(true); this.bits = new Wreck(this.scene, this.set.kit, this.tip.matrixWorld, o); this.tip.visible = false; }
+  // Get the pieces ready where the sled will hit, then swap them in when it does.
+  crack(o) { this.root.updateMatrixWorld(true); this.next = new Wreck(this.scene, this.set.kit, this.tip.matrixWorld, o); this.next.o.visible = false; }
+  smash() { this.bits = this.next; this.next = null; this.bits.o.visible = true; this.tip.visible = false; }
 }

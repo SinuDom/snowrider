@@ -21,11 +21,10 @@ export const sound = {
   music(v) { playing = v; if (C) { tune.gain.setTargetAtTime(v ? 0.55 : 0, C.currentTime, v ? 0.05 : 0.18); if (v) { beat = 0; next = C.currentTime + 0.08; } } },
   jump() { hiss(0.13, 3400, 1700, 0.22); }, land(k) { hit(82, 38, 0.2, 0.45 + k * 0.4); hiss(0.13, 520, 260, 0.5 + k * 0.4); hiss(0.4, 3000, 1500, 0.22 + k * 0.3); hiss(0.16, 5200, 3600, 0.12 + k * 0.15, 0.03); },
   gift() { [79, 84, 88].forEach((n, i) => bell(hz(n), 0.42, 0.22, i * 0.065)); }, point() { hit(880, 1320, 0.07, 0.10, "triangle"); },
-// Heard at the speed you see it: a long low boom, then every crack on its own.
-  brace(len) { hiss(len, 110, 420, 0.7); hit(46, 74, len, 0.34); },
-  crash(fell) { hit(105, 27, 1.15, 0.95); hit(210, 60, 0.3, 0.5, "triangle"); hiss(0.9, 900, 160, 0.85); hiss(1.5, 420, 130, 0.45, 0.1); if (fell) hit(380, 70, 1.3, 0.16, "triangle", 0.1); this.last = 0; },
+// A low thump, then every crack and thud as it happens.
+  crash(fell) { hit(130, 38, 0.45, 0.95); hit(230, 70, 0.14, 0.5, "triangle"); hiss(0.35, 1300, 300, 0.9); hiss(0.7, 500, 160, 0.4, 0.05); if (fell) hit(300, 70, 0.6, 0.14, "triangle", 0.05); this.last = 0; },
   snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
-  knock(k, rate) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = (150 + Math.random() * 190) * (0.55 + 0.45 * rate); hit(f, f * 0.5, 0.09 + 0.1 * (1 - rate), 0.16 + 0.42 * k, "triangle"); hiss(0.07 + 0.1 * (1 - rate), 900 * (0.5 + 0.5 * rate), 350, 0.2 + 0.4 * k); },
+  knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = 150 + Math.random() * 190; hit(f, f * 0.5, 0.09, 0.16 + 0.42 * k, "triangle"); hiss(0.07, 900, 350, 0.2 + 0.4 * k); },
   tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
 };
 function env(g, t, a, v, len) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }
