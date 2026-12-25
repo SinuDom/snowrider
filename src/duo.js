@@ -50,7 +50,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
       const t = now - F.off - LAG; while (b.length > 2 && b[1][1] <= t) b.shift(); const A = b[0], B = b[1] || A, k = B === A ? 0 : clamp((t - A[1]) / (B[1] - A[1]), 0, 1), q = (i) => lerp(A[i], B[i], k), on = clamp(t - B[1], 0, 0.2) * (F.end ? 0 : 1); if (t >= A[1] - 0.5) { r.position.set(q(2), q(3), q(4) - on * B[9]); r.rotation.set(q(5), q(6), q(7)); pal.tip.rotation.z = q(8); F.v = q(9); F.air = B[10] > 0; if (B[11] !== F.score && t >= B[1]) { F.score = clamp(Math.floor(B[11]), 0, 99999); $("mate-n").textContent = F.score; pop($("mate")); } }
       if (!F.air && F.v > 10) for (F.spit += real * 45; F.spit > 1; F.spit--) { const e = Math.random() < 0.5 ? -1 : 1, z = Math.random() * 1.8 - 0.9; fx.chunk(r.position.x + e * 0.58, r.position.y + 0.04, r.position.z + z, e * (0.4 + Math.random()), 0.4 + Math.random() * 1.2, -F.v * 0.8, 0.03 + Math.random() * 0.06, 0.2 + Math.random() * 0.25); }
     }
-    const far = F.s; F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (view === "run" && F.s < 90) wake(F, r.position, -r.rotation.y, real, far); if (F.end && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
+    F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (view === "run" && F.s < 90) wake(F, r.position, -r.rotation.y, real); if (F.end && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
   }
   // Before the hill is drawn: where your friend is, the countdown, and what you send them.
   function move(real) {
