@@ -5,8 +5,8 @@ import { Sled } from "./sled.js";
 import { ground } from "./hill.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 1, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
-export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted }) {
+const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 2, SKINS = ["plank", "xmas"], num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake }) {
   for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, mine = null, face = 0, timers = [];
   const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
   const clean = () => { pal.reset(); pal.root.visible = false; Object.assign(F, { buf: [], off: null, s: 0, x: 0, y: 0, v: 0, air: false, score: 0, out: false, gone: false, end: null, since: 0, heard: 0, spit: 0 }); }; clean();
@@ -34,7 +34,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
   }
 
   /* ---------- on the hill ---------- */
-  function start(seed, k) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = 0; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); begin(seed, front ? GAP : 0); F.s = front ? 0 : GAP; F.y = ground(0, F.s); pal.root.position.set(0, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; count = 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
+  function start(seed, k) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = 0; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); begin(seed, front ? GAP - 12 : -12); F.s = front ? -12 : GAP - 12; F.y = ground(0, F.s); pal.root.position.set(0, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; count = 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
   function moved(m) { if (m[0] !== n || !Array.isArray(m) || m.length !== 12 || !m.every((q) => num(q) && Math.abs(q) < 1e6)) return; const now = performance.now() / 1000, d = now - m[1]; F.off = F.off === null || d < F.off ? d : F.off + (d - F.off) * 0.01; F.heard = now; const b = F.buf; if (b.length && m[1] <= b[b.length - 1][1]) return; b.push(m); if (b.length > 40) b.shift(); }
   // How much to hurry or hold back, so one rides ahead and the other a little behind, in sight of each other.
   function hurry() { if (view !== "run" || F.out || F.end || F.off === null || performance.now() / 1000 - F.heard > 1.5) return 1; const e = P.s - F.s - (front ? GAP : -GAP); return 1 - (e > 0 ? Math.min(0.26, e * 0.02) : Math.max(-0.16, e * 0.016)); }
@@ -50,7 +50,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
       const t = now - F.off - LAG; while (b.length > 2 && b[1][1] <= t) b.shift(); const A = b[0], B = b[1] || A, k = B === A ? 0 : clamp((t - A[1]) / (B[1] - A[1]), 0, 1), q = (i) => lerp(A[i], B[i], k), on = clamp(t - B[1], 0, 0.2) * (F.end ? 0 : 1); if (t >= A[1] - 0.5) { r.position.set(q(2), q(3), q(4) - on * B[9]); r.rotation.set(q(5), q(6), q(7)); pal.tip.rotation.z = q(8); F.v = q(9); F.air = B[10] > 0; if (B[11] !== F.score && t >= B[1]) { F.score = clamp(Math.floor(B[11]), 0, 99999); $("mate-n").textContent = F.score; pop($("mate")); } }
       if (!F.air && F.v > 10) for (F.spit += real * 45; F.spit > 1; F.spit--) { const e = Math.random() < 0.5 ? -1 : 1, z = Math.random() * 1.8 - 0.9; fx.chunk(r.position.x + e * 0.58, r.position.y + 0.04, r.position.z + z, e * (0.4 + Math.random()), 0.4 + Math.random() * 1.2, -F.v * 0.8, 0.03 + Math.random() * 0.06, 0.2 + Math.random() * 0.25); }
     }
-    F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (F.end && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
+    const far = F.s; F.x = r.position.x; F.y = r.position.y; F.s = -r.position.z; if (view === "run" && F.s < 90) wake(F, r.position, -r.rotation.y, real, far); if (F.end && (F.off === null || now - F.off - LAG >= F.end.time)) broke();
   }
   // Before the hill is drawn: where your friend is, the countdown, and what you send them.
   function move(real) {

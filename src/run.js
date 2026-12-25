@@ -1,6 +1,7 @@
 // Builds the run ahead: snow, cliffs, and what stands on it. A clear way through always exists.
 import * as THREE from "three";
 import { CELL, LEAN, WALL, ground, pace, profile, sectionAt, sections, snow, wallAt } from "./hill.js";
+import { CLEAR, DRIFTS } from "./start.js";
 import { Tris, material, rgb } from "./paint.js";
 import { clamp, lerp, rng, smooth } from "./util.js";
 const AHEAD = 300, CHUNK = 30, EDGE = 24; // fences and signs reach this far to each side
@@ -18,7 +19,8 @@ export class Run {
   constructor(scene, props) { this.scene = scene; this.props = props; this.mat = material(THREE.DoubleSide); this.chunks = []; }
   reset(seed) {
     this.R = rng(seed); this.seed = seed; this.props.clear(); for (const c of this.chunks) { this.scene.remove(c.o); c.o.geometry.dispose(); } this.chunks = []; this.solid = []; this.gifts = []; this.balls = []; this.fires = []; sections.length = 0; this.n = 0; this.bag = []; this.lane = this.hold = null;
-    sections.push({ kind: "start", a: -40, b: 70, y: LEAN * -40 + 0, drop: 12.5, at: 51, run: 38 }); this.line = [{ s: -40, x: 0 }, { s: 82, x: 0 }]; this.end = 70; this.next = -30;
+    sections.push({ kind: "start", a: -40, b: CLEAR, y: LEAN * -40 + 0, drop: 18, at: 51, run: 44 }); this.line = [{ s: -40, x: 0 }, { s: CLEAR + 12, x: 0 }]; this.end = CLEAR; this.next = -30;
+    { const D = rng(seed + 5); this.drifts = []; for (const d of DRIFTS) for (let x = -25; x <= 25; x += 1.7) { const s = d.s + Math.sin(x * 0.35 + seed) * 0.8 + D.range(-0.7, 0.7), k = d.k * D.range(0.82, 1.15); this.drifts.push(this.props.add("drift", x + D.range(-0.3, 0.3), snow(x, s) - 0.45 * k, s, { ry: D() * 6.28, k })); } }
     for (const [x, s, ry] of [[-32.5, 52, 0.5], [33, 40, -0.6], [31, 62, -0.4]]) this.props.add("cabin", x, 5.5 + profile(s), s, { ry }); for (const [x, s] of [[-9, -5], [-13, 4], [12, -8], [14, 8], [-15, 14], [-21, 24], [20, 20], [-19, 2], [22, 2]]) this.props.add(x < 0 ? "pineC" : "pineA", x, snow(x, s), s, { ry: x }); this.update(0);
   }
   clear(s) { const l = this.line; let i = l.length - 1; while (i > 0 && l[i].s > s) i--; const a = l[i], b = l[i + 1]; return b ? lerp(a.x, b.x, smooth(a.s, b.s, s)) : a.x; }
