@@ -30,7 +30,7 @@ npm run feel   # measures turning, jump and speed
 
 Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
-The look and handling follow Snow Rider 3D. All models and code here are original and nothing is taken from that game. Sound is made in code, except the breaking fences: those are public-domain recordings (`src/wood`). Typeface: Open Sans (OFL).
+The look and handling follow Snow Rider 3D. All models and code here are original and nothing is taken from that game. The snow and wind under the sled are made in code; every other sound is a public-domain recording (`src/sfx`). Typeface: Open Sans (OFL).
 
 ## On the Play Indie site
 

@@ -1,6 +1,10 @@
 // On snow you hear a deep, rough grind with crunches in it. In the air it cuts dead, leaving the wind. Then you land.
-import hit1 from "./wood/hit1.mp3"; import hit2 from "./wood/hit2.mp3"; import hit3 from "./wood/hit3.mp3"; import hit4 from "./wood/hit4.mp3"; import knock1 from "./wood/knock1.mp3"; import knock2 from "./wood/knock2.mp3"; import knock3 from "./wood/knock3.mp3";
-let C, out, tone, side, on = true, white, wood, L = {}; const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+// Everything short is a recording: wood, snow, sleigh bells (all CC0, see src/sfx/README.md).
+import hit1 from "./sfx/hit1.mp3"; import hit2 from "./sfx/hit2.mp3"; import hit3 from "./sfx/hit3.mp3"; import hit4 from "./sfx/hit4.mp3"; import knock1 from "./sfx/knock1.mp3"; import knock2 from "./sfx/knock2.mp3"; import knock3 from "./sfx/knock3.mp3"; import crack1 from "./sfx/crack1.mp3"; import crack2 from "./sfx/crack2.mp3"; import crack3 from "./sfx/crack3.mp3"; import crack4 from "./sfx/crack4.mp3"; import crack5 from "./sfx/crack5.mp3"; import tap1 from "./sfx/tap1.mp3"; import tap2 from "./sfx/tap2.mp3"; import tap3 from "./sfx/tap3.mp3";
+import jingle1 from "./sfx/jingle1.mp3"; import jingle2 from "./sfx/jingle2.mp3"; import jingle3 from "./sfx/jingle3.mp3"; import bells from "./sfx/bells.mp3"; import ting from "./sfx/ting.mp3"; import chip1 from "./sfx/chip1.mp3"; import chip2 from "./sfx/chip2.mp3"; import chip3 from "./sfx/chip3.mp3";
+import snow0 from "./sfx/snow0.mp3"; import snow1 from "./sfx/snow1.mp3"; import snow3 from "./sfx/snow3.mp3"; import soft0 from "./sfx/soft0.mp3"; import soft1 from "./sfx/soft1.mp3"; import soft3 from "./sfx/soft3.mp3"; import spray from "./sfx/spray.mp3"; import wind from "./sfx/wind.mp3";
+const TAPES = { smash: [hit1, hit2, hit3, hit4], knock: [knock1, knock2, knock3], crack: [crack1, crack2, crack3, crack4, crack5], tap: [tap1, tap2, tap3], jingle: [jingle1, jingle2, jingle3], bells: [bells], ting: [ting], chip: [chip1, chip2, chip3], step: [snow0, snow1, snow3], soft: [soft0, soft1, soft3], spray: [spray], wind: [wind] }, S = {};
+let C, out, tone, side, on = true, L = {};
 // The long snow sounds take a second or more to work out on a phone, so they are made bit by bit while the start screen is up.
 const SR = 44100, SEC = 11, made = {}; function* stereo(sec, f, fade = 0) { const n = Math.floor(SR * sec), both = []; for (let c = 0; c < 2; c++) { const d = new Float32Array(n); yield* f(d); for (let i = 0; i < fade; i++) { const t = i / fade; d[i] = d[i] * Math.sqrt(t) + d[n - fade + i] * Math.sqrt(1 - t); } both.push(d.subarray(0, n - fade)); } return both; }
 function* cook() {
@@ -10,7 +14,6 @@ function* cook() {
       made.crunch = yield* stereo(SEC, function* (d) { let k = 0; for (const [t, v] of bumps) { if (!(k++ & 7)) yield; if (v < 0.22) continue; for (let m = 0; m < 3; m++) { const i = Math.floor((t + m * r() * 0.016) * sr), len = sr * (0.002 + r() * 0.007), soft = 0.12 + r() * 0.35; let lp = 0; for (let n = 0; n < len * 6; n++) { lp += (r() * 2 - 1 - lp) * soft; d[(i + n) % d.length] += lp * v * Math.min(1, n / 20) * Math.exp(-n / len); } } } });
 }
 let pot = cook(), busy = false; const stir = () => { const end = performance.now() + 7; while (pot && performance.now() < end) if (pot.next().done) pot = null; if (pot) setTimeout(stir, 9); else hook(); };
-const buffer = (sec, f) => { const b = C.createBuffer(1, C.sampleRate * sec, C.sampleRate), d = b.getChannelData(0); f(d, C.sampleRate); return b; };
 // Start the loops, silent, as soon as there is both a sound system and something to play.
 function hook() { if (!C || side) return; const wrap = (l) => { const b = C.createBuffer(2, l[0].length, SR); l.forEach((d, c) => b.copyToChannel(d, c)); return b; }, hush = wrap(made.hush), body = wrap(made.body), crunch = wrap(made.crunch);
   const loop = (b, ...chain) => { const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; [s, ...chain, g].reduce((x, y) => (x.connect(y), y)).connect(out); s.start(0, Math.random() * b.duration); return { s, g: g.gain }; }, filter = (type, f, q = 0.7) => { const x = C.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
@@ -22,8 +25,7 @@ export const sound = {
   wake() { if (C && C.state !== "running") C.resume()?.catch?.(() => {}); },
   start() {
     if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const calm = C.createGain(); calm.gain.value = 0.32; const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); out.connect(c).connect(lid).connect(calm).connect(C.destination);
-      white = buffer(1.5, (d) => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
-      wood = { smash: [], knock: [] }; for (const [list, all] of [[wood.smash, [hit1, hit2, hit3, hit4]], [wood.knock, [knock1, knock2, knock3]]]) for (const b of all) C.decodeAudioData(b.slice().buffer, (d) => list.push(d), () => {});
+      for (const [k, all] of Object.entries(TAPES)) { S[k] = []; for (const b of all) C.decodeAudioData(b.slice().buffer, (d) => S[k].push(d), () => {}); }
       // Snow under wood: a deep, uneven grinding body, crunches that ride on its bumps, and a soft hush that shifts as the snow changes.
       if (!pot) hook(); else this.warm(); }
     this.wake();
@@ -31,26 +33,23 @@ export const sound = {
   toggle(v = !on) { on = v; if (out) out.gain.setTargetAtTime(on ? 1 : 0, C.currentTime, 0.02); return on; },
   ride(v, air, turn, rush = 0) { if (!side) return; const t = C.currentTime, k = Math.min(1.25, v / 38), w = Math.abs(turn), hold = 1 - (this.broke?.k ?? 0) * Math.exp(-Math.max(0, t - (this.broke?.t ?? 0)) / 0.32), snow = air ? 0 : hold, set = (n, g, q = 0.03) => L[n].g.setTargetAtTime(g, t, q); set("hush", snow * (0.2 + k * 0.36), 0.022); set("body", snow * (0.15 + k * 0.19) * (1 + rush * 0.5), 0.02); set("crunch", snow * (0.3 + k * 0.42), 0.012); set("carve", snow * w * (0.15 + k * 0.4), 0.05); set("wind", (air ? 1.3 : 0.2) * (0.3 + k * 0.7) + rush * 2.6, 0.08); L.wind.s.playbackRate.setTargetAtTime(0.6 + rush * 0.75, t, 0.15); L.body.s.playbackRate.setTargetAtTime(0.8 + k * 0.25, t, 0.1); L.hush.s.playbackRate.setTargetAtTime(0.8 + k * 0.3, t, 0.1); tone.gain.setTargetAtTime(-4 + k * 4, t, 0.1); side.pan.setTargetAtTime(-turn * 0.45, t, 0.05); },
   quiet() { if (side) for (const [n, l] of Object.entries(L)) l.g.setTargetAtTime(n === "wind" ? 0.1 : 0, C.currentTime, 0.04); },
-  jump() { hiss(0.13, 3400, 1700, 0.22); }, land(k) { hit(82, 38, 0.2, 0.45 + k * 0.4); hiss(0.13, 520, 260, 0.5 + k * 0.4); hiss(0.4, 3000, 1500, 0.22 + k * 0.3); hiss(0.16, 5200, 3600, 0.12 + k * 0.15, 0.03); },
-  gift() { [79, 84, 88].forEach((n, i) => bell(hz(n), 0.42, 0.22, i * 0.065)); }, point() { hit(880, 1320, 0.07, 0.10, "triangle"); },
-// A low thump, then every crack and thud as it happens.
-  crash(fell) { hit(130, 38, 0.45, 0.95); hit(230, 70, 0.14, 0.5, "triangle"); hiss(0.35, 1300, 300, 0.9); hiss(0.7, 500, 160, 0.4, 0.05); if (fell) hit(300, 70, 0.6, 0.14, "triangle", 0.05); this.last = 0; },
-  snap() { const f = 170 + Math.random() * 240; hit(f, f * 0.4, 0.11, 0.42, "square"); hiss(0.09, 1100 + Math.random() * 900, 420, 0.75); hiss(0.2, 500, 220, 0.4, 0.02); },
-  knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.045) return; this.last = C.currentTime; const f = 150 + Math.random() * 190; hit(f, f * 0.5, 0.09, 0.16 + 0.42 * k, "triangle"); hiss(0.07, 900, 350, 0.2 + 0.4 * k); },
+  jump() { play("step", 0.9, 1.25); play("spray", 0.35, 1.3); },
+  land(k) { play("soft", 0.75 + k * 0.75); play("step", 0.8 + k * 0.6, 0.9); play("spray", 0.3 + k * 0.55); },
+  gift() { play("jingle", 0.9); play("tap", 0.6, 1.2); }, point() { play("ting", 0.42, 0.62); },
+  // The sled hits: one big blow of wood with weight behind it, then every crack and knock as it happens.
+  crash(fell) { play("smash", 1.25, 0.86); play("soft", 1.3); play("spray", 0.8, 0.8); if (fell) play("wind", 0.6, 1.3); this.last = this.split = C ? C.currentTime : 0; },
+  snap() { if (!C || C.currentTime - (this.split || 0) < 0.07) return; this.split = C.currentTime; play("crack", 0.75); },
+  knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.06) return; this.last = C.currentTime; play("knock", 0.15 + 0.6 * k); play("step", 0.4 * k); },
   // Through a fence. k: how near it is. Two rails side by side count as one.
-  fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play(wood.smash, 1.15 * k); },
+  fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play("smash", 1.15 * k); },
   // A plank coming down on the snow.
-  plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.06) return; this.fell = C.currentTime; play(wood.knock, 0.5 * k); },
+  plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.06) return; this.fell = C.currentTime; play("knock", 0.5 * k); },
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
-  dive() { hit(150, 90, 0.16, 0.35, "square"); hiss(0.12, 700, 300, 0.4); hiss(1.9, 170, 900, 0.6, 0.05, out, undefined, 0.9); hit(38, 62, 1.8, 0.4, "sine", 0.05); },
-  whump(k) { hit(92, 26, 0.55, 0.95 * k); hiss(0.45, 620, 130, 1.1 * k); hiss(0.9, 2300, 600, 0.6 * k, 0.03); for (let i = 0; i < 6; i++) hiss(0.06, 1400 + Math.random() * 1200, 600, 0.35 * k, 0.06 + i * 0.05 + Math.random() * 0.04); },
-  boost() { hit(70, 30, 0.5, 0.8); hit(150, 900, 0.7, 0.4, "triangle"); hiss(1.6, 300, 3200, 0.9); [72, 79, 84, 91].forEach((n, i) => bell(hz(n), 0.6, 0.2, 0.05 + i * 0.07)); },
-  star(k) { const l = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88]; bell(hz(l[Math.min(9, Math.floor(k * 10))] + 5), 0.3, 0.2); },
-  tick() { hit(420, 300, 0.05, 0.22, "square"); }, cheer() { [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), 0.5, 0.18, i * 0.085)); },
+  dive() { play("knock", 0.45, 0.85); play("wind", 0.8); }, whump(k) { play("soft", 1.5 * k, 0.8); play("step", 1.1 * k, 0.8); play("spray", 0.9 * k, 0.85); },
+  // Off the edge of a rock.
+  boost() { play("soft", 1.3); play("wind", 1, 1.45); play("spray", 0.7); },
+  // Stars dropping onto the pile, quicker and brighter towards the end; then the bells.
+  star(k) { play("chip", 1.1, 0.8 + 0.35 * k); play("tap", 0.8, 0.95 + 0.35 * k); }, tick() { play("tap", 1.3); }, cheer() { play("bells", 0.8); play("soft", 0.8); },
 };
-// Recorded wood (CC0, see src/wood/README.md): boards being hit hard, and planks knocking.
-let turn = 0; const play = (list, v) => { if (!list.length) return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = list[turn++ % list.length]; s.playbackRate.value = 0.93 + Math.random() * 0.14; g.gain.value = v; s.connect(g).connect(out); s.start(); };
-function env(g, t, a, v, len) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }
-function hit(a, b, len, v, type = "sine", d = 0, to = out, at) { if (!C) return; const t = (at ?? C.currentTime) + d, o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); env(g, t, 0.003, v, len); o.connect(g).connect(to); o.start(t); o.stop(t + len + 0.02); }
-function hiss(len, a, b, v, d = 0, to = out, at, q = 0.6) { if (!C) return; const t = (at ?? C.currentTime) + d, s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = white; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len); env(g, t, 0.003, v, len); s.connect(f).connect(g).connect(to); s.start(t, Math.random()); s.stop(t + len + 0.02); }
-function bell(f, len, v, d = 0, to = out, at) { if (!C) return; const t = (at ?? C.currentTime) + d; for (const [m, k, l] of [[1, 1, 1], [2.76, 0.32, 0.5], [5.4, 0.12, 0.25]]) { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = f * m; env(g, t, 0.002, v * k, len * l); o.connect(g).connect(to); o.start(t); o.stop(t + len); } }
+// One of the recordings of that kind, never the same twice in a row, at a slightly different speed each time.
+const last = {}; function play(kind, v, speed = 1) { const list = S[kind]; if (!C || !list?.length || v <= 0) return; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last[kind]) i = (i + 1) % list.length; last[kind] = i; const s = C.createBufferSource(), g = C.createGain(); s.buffer = list[i]; s.playbackRate.value = speed * (0.95 + Math.random() * 0.1); g.gain.value = v; s.connect(g).connect(out); s.start(); }
