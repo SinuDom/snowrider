@@ -102,7 +102,7 @@ function crash(what, o) {
   if (duo.on) { const e = new THREE.Euler().setFromQuaternion(last.q, "YXZ"); duo.crashed({ at: last.p.toArray(), rot: [e.x, e.y, e.z], vel: [gx * v, vy, -gs * v], spin }); }
   shot.b.copy(shot.hit); shot.gx = gx; shot.gs = gs;
   fx.clear(); show.over(); if (!shot.at) shot.impact();
-  $("why").textContent = P.fell ? "You fell in the gap" : `You hit ${what}`; for (const [k, v] of [["n1", P.score], ["n2", save.best], ["n3", "+" + P.gifts]]) $(k).textContent = v; for (const e of document.querySelectorAll("#over [data-n]")) e.classList.remove("in"); $("cheer").hidden = !party; ui(); document.body.toggleAttribute("data-crash", true);
+  $("why").textContent = "You ded! Skill issue?"; $("why").dataset.hit = P.fell ? "You fell in the gap" : `You hit ${what}`; /* what it was, for the checks */ for (const [k, v] of [["n1", P.score], ["n2", save.best], ["n3", "+" + P.gifts]]) $(k).textContent = v; for (const e of document.querySelectorAll("#over [data-n]")) e.classList.remove("in"); $("cheer").hidden = !party; ui(); document.body.toggleAttribute("data-crash", true);
 }
 // First you slide in, then you hit, and the camera stays to watch where the pieces go.
 function watch(real) {
