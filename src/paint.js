@@ -3,15 +3,23 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "./util.js";
 export const HUE = { snow: "#ffffff", ice: "#e2fbff", ice2: "#cdeaff", rock: "#6e748c", rock2: "#5d6279", bark: "#8d635a", bark2: "#7a534b", cut: "#c08a5c", pine: "#4a8a6b", pine2: "#3f7a5d", plank: "#b08a57", roof: "#d3a25d", log: "#7d5247", carrot: "#e07a35", coal: "#1d2030", bolt: "#9db6e6", red: "#e2452f", yellow: "#e9c62d", flame: "#f07a1c", flame2: "#ffab3d", bone: "#b9d2f2" };
-const uni = { uSky: { value: new THREE.Color("#a9b9c4") }, uFar: { value: new THREE.Vector2(150, 285) } };
-export const material = (side = THREE.FrontSide) => new THREE.ShaderMaterial({ side, uniforms: uni, vertexShader: `attribute vec3 hue;varying vec3 h,n;varying float d;
+import { KNOTS, bend, middle } from "./hill.js";
+export const curved = { uBend: { value: bend.at }, uFrom: { value: new THREE.Vector4() }, uOn: { value: 0 } };
+// Called before each picture: bends the valley round the camera that is taking it.
+export const facing = (cam) => { curved.uOn.value = bend.on ? 1 : 0; if (bend.on) { const s = -cam.matrixWorld.elements[14], [x, z, a] = middle(s); curved.uFrom.value.set(x, z, a, s); } };
+export const CURL = `uniform vec4 uBend[${KNOTS}];uniform vec4 uFrom;uniform float uOn;
+  void curl(inout vec4 p,inout vec3 n){if(uOn<.5)return;float f=-p.z+60.;int i=int(clamp(f/10.,0.,${KNOTS - 1}.));vec4 q=uBend[i];float t=f-float(i)*10.,a=q.z+q.w*t,m=q.z+q.w*t*.5,l=t*(1.-q.w*q.w*t*t/24.),x=q.w*p.x>.8?.8/q.w:p.x;
+    vec2 w=vec2(q.x+sin(m)*l+cos(a)*x,q.y-cos(m)*l+sin(a)*x)-uFrom.xy;float c=cos(uFrom.z),s=sin(uFrom.z);p.x=c*w.x+s*w.y;p.z=c*w.y-s*w.x-uFrom.w;n=vec3(n.x*cos(a)-n.z*sin(a),n.y,n.x*sin(a)+n.z*cos(a));}
+  `;
+const uni = { ...curved, uSky: { value: new THREE.Color("#a9b9c4") }, uFar: { value: new THREE.Vector2(150, 285) } };
+export const material = (side = THREE.FrontSide) => new THREE.ShaderMaterial({ side, uniforms: uni, vertexShader: `${CURL}attribute vec3 hue;varying vec3 h,n;varying float d;
   void main(){
     #ifdef USE_INSTANCING
     mat4 m=modelMatrix*instanceMatrix;
     #else
     mat4 m=modelMatrix;
     #endif
-    h=hue;n=mat3(m)*normal;vec4 p=viewMatrix*m*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}`,
+    h=hue;n=mat3(m)*normal;vec4 g=m*vec4(position,1.);curl(g,n);vec4 p=viewMatrix*g;d=-p.z;gl_Position=projectionMatrix*p;}`,
   fragmentShader: `varying vec3 h,n;varying float d;uniform vec3 uSky;uniform vec2 uFar;
   void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;
     float k=clamp((dot(N,normalize(vec3(.55,.74,.40)))+.28)/.95,0.,1.);

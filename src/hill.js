@@ -22,3 +22,13 @@ export const land = (x, s) => (past(x, s) > EDGE_IN ? shelf(x, s) : snow(x, s));
 export function inside(f, x, s) { let c = false; const p = f.pts; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > s !== p[j][1] > s && x < ((p[j][0] - p[i][0]) * (s - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
 // What a sled would actually be standing on. Null over a hole.
 export function ground(x, s) { if (past(x, s) > EDGE_IN) return shelf(x, s); const q = sectionAt(s); if (q.void && s > q.void[0] && s < q.void[1]) { let y = null; for (const f of q.floes) if (Math.abs(f.s - s) < f.long + 1 && Math.abs(f.x - x) < f.wide + 1 && inside(f, x, s)) y = Math.max(y ?? -1e9, profile(s, q) + f.up); return y; } return snow(x, s); }
+
+// Bends. Everything is worked out as if the valley ran straight on (x across, s along); a race then bends the whole valley as it is drawn, and turns you the other way as you ride (see ride). The middle line in steps of STEP metres: where it is (X, Z), which way it heads, and how sharply it turns to the right.
+export const STEP = 10, FROM = -60, KNOTS = 140, bend = { on: false, at: new Float32Array(KNOTS * 4) };
+export function curve(list) { // list: { a, b, turn } with turn in radians, right is positive
+  const at = bend.at; let X = 0, Z = -FROM, way = 0; bend.on = !!list; for (let i = 0; i < KNOTS; i++) { const s = FROM + (i + 0.5) * STEP; let k = 0; for (const q of list || []) if (q.turn && s > q.a && s < q.b) { const L = q.b - q.a, r = Math.min(22, L / 3); k += (q.turn / (L - r)) * Math.min(1, (s - q.a) / r, (q.b - s) / r); } at.set([X, Z, way, k], i * 4); const m = way + (k * STEP) / 2, c = STEP * (1 - (k * k * STEP * STEP) / 24); X += Math.sin(m) * c; Z -= Math.cos(m) * c; way += k * STEP; }
+}
+export const curl = (s) => (bend.on ? bend.at[clamp(Math.floor((s - FROM) / STEP), 0, KNOTS - 1) * 4 + 3] : 0);
+export function middle(s) { const i = clamp(Math.floor((s - FROM) / STEP), 0, KNOTS - 1), [X, Z, a, k] = bend.at.subarray(i * 4, i * 4 + 4), t = s - FROM - i * STEP, m = a + (k * t) / 2, c = t * (1 - (k * k * t * t) / 24); return [X + Math.sin(m) * c, Z - Math.cos(m) * c, a + k * t, k]; }
+// Where a point is really seen from a camera at s0.
+export function warp(p, s0) { if (!bend.on) return p; const [X0, Z0, a0] = middle(s0), [X, Z, a, k] = middle(-p.z), x = k * p.x > 0.8 ? 0.8 / k : p.x, u = X + Math.cos(a) * x - X0, v = Z + Math.sin(a) * x - Z0, c = Math.cos(a0), s = Math.sin(a0); p.x = c * u + s * v; p.z = c * v - s * u - s0; return p; }

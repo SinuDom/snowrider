@@ -1,6 +1,6 @@
 // The Christmas sled: red planks, candy-cane rails, snowed-over bars with fairy lights, a bow and garland where the rider can see them, and a penguin.
 import * as THREE from "three";
-import { Tris, facet, join, material } from "./paint.js";
+import { CURL, Tris, curved, facet, join, material } from "./paint.js";
 import { LONG, along, plank } from "./plank.js";
 import { rng } from "./util.js";
 const SNOW = "#f3f1fb", RED = "#c22a33", DEEP = "#a3202b", EDGE = "#7f1722", LEAF = ["#2f7a45", "#276a3b", "#3a8a50"], INK = "#23232e";
@@ -33,7 +33,7 @@ function penguin() {
   out.push(box(0.268, 0.052, 0.238, SNOW, [0, 0.468, 0], [0, 0, 0], { jit: 0.004 }), block(0.225, 0.1, 0.2, 0.62, "#d8323a", [0.004, 0.538, 0]), block(0.135, 0.075, 0.12, 0.45, "#c9303a", [0.042, 0.605, 0], [0, 0, -0.75]), facet(new THREE.IcosahedronGeometry(0.038, 0), SNOW, { p: [0.105, 0.612, 0.005] })); return join(out);
 }
 /* fairy lights: a warm bulb with a soft pool of light round it */
-const glow = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { t: { value: 0 } }, vertexShader: "varying vec2 u;varying float k;uniform float t;void main(){u=uv*2.-1.;k=.82+.18*sin(t*2.6+position.x*9.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u;varying float k;void main(){float d=length(u),a=pow(max(0.,1.-d),1.5)*.85*k;gl_FragColor=vec4(1.,.80,.30,a);}" }), bulb = new THREE.MeshBasicMaterial({ vertexColors: true });
+const glow = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...curved, t: { value: 0 } }, vertexShader: CURL + "varying vec2 u;varying float k;uniform float t;void main(){u=uv*2.-1.;k=.82+.18*sin(t*2.6+position.x*9.);vec4 g=modelMatrix*vec4(position,1.);vec3 n=vec3(0.);curl(g,n);gl_Position=projectionMatrix*viewMatrix*g;}", fragmentShader: "varying vec2 u;varying float k;void main(){float d=length(u),a=pow(max(0.,1.-d),1.5)*.85*k;gl_FragColor=vec4(1.,.80,.30,a);}" }), bulb = new THREE.ShaderMaterial({ vertexColors: true, uniforms: { ...curved }, vertexShader: CURL + "varying vec3 c;void main(){c=color;vec4 g=modelMatrix*vec4(position,1.);vec3 n=vec3(0.);curl(g,n);gl_Position=projectionMatrix*viewMatrix*g;}", fragmentShader: "varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}" });
 export function lights(z, y, xs = [-0.36, 0, 0.36]) { const pools = xs.map((x) => new THREE.PlaneGeometry(0.3, 0.25).rotateX(-Math.PI / 2).translate(x, y + 0.07, z)), bulbs = xs.map((x) => { const g = new THREE.IcosahedronGeometry(0.036, 0).scale(1, 0.85, 1).translate(x, y + 0.077, z), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(Math.floor(i / 3) % 3 ? [1, 0.95, 0.62] : [1, 0.85, 0.36], i * 3); g.setAttribute("color", new THREE.BufferAttribute(c, 3)); return g; }); return [new THREE.Mesh(join(pools), glow), new THREE.Mesh(join(bulbs), bulb)]; }
 export function xmas() {
   const m = material(THREE.DoubleSide), part = (geos, extra = []) => { const o = new THREE.Mesh(join([].concat(geos)), m); for (const e of extra) o.add(e); return o; }, W = 1.2, tint = { top: ["#b5262f", "#c02d35"], under: DEEP, edge: EDGE };

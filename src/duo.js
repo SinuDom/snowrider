@@ -3,11 +3,11 @@ import * as THREE from "three";
 import { Link } from "./link.js";
 import { Sled } from "./sled.js";
 import { PRICE } from "./shop.js";
-import { ground, land as snow } from "./hill.js";
+import { ground, land as snow, warp } from "./hill.js";
 import { sound } from "./audio.js";
 import { FINISH } from "./race.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 14, LIGHTS = 3.9, BACK = 15, RACE = 1000, SKINS = Object.keys(PRICE), num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 15, LIGHTS = 3.9, BACK = 15, RACE = 1000, SKINS = Object.keys(PRICE), num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
 export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake, cross, input, ruin, revive }) {
   for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, rand = false, mine = null, face = 0, timers = [], held = false, sway = 0, told = 0, since9 = 0, race = false, racing = false, green = 0, lamp = "", mark = null, wing = 1, num2 = -1;
   const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), look = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
@@ -110,7 +110,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
   }
   // After the camera is set: the name over your friend, and whether to look back.
   function tags() {
-    const el = $("tag"), on = (view === "run" || view === "count") && !F.out && !F.gone, quiet = on && view === "run" && F.off !== null && performance.now() / 1000 - F.heard > 1.5; v3.set(pal.root.position.x, pal.root.position.y + 1.35, pal.root.position.z); const d = v3.distanceTo(cam.position); v3.project(cam); const see = on && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 && d > 2.5 && d < 160; el.hidden = !see; if (see) { el.style.transform = `translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px) translate(-50%,-100%)`; el.textContent = quiet ? `${pn()} (paused)` : pn(); }
+    const el = $("tag"), on = (view === "run" || view === "count") && !F.out && !F.gone, quiet = on && view === "run" && F.off !== null && performance.now() / 1000 - F.heard > 1.5; v3.set(pal.root.position.x, pal.root.position.y + 1.35, pal.root.position.z); const d = v3.distanceTo(cam.position); warp(v3, -cam.position.z).project(cam); const see = on && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 && d > 2.5 && d < 160; el.hidden = !see; if (see) { el.style.transform = `translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px) translate(-50%,-100%)`; el.textContent = quiet ? `${pn()} (paused)` : pn(); }
     $("mate").hidden = !["run", "count"].includes(view);
   }
   // The wing mirror in a race: on the side your friend is on, for as long as they aren't well ahead of you.
