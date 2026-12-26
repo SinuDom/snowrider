@@ -4,6 +4,7 @@ import { Body, Box, ContactMaterial, Cylinder, Heightfield, LockConstraint, Mate
 import { Tris, join, material } from "./paint.js";
 import { LONG, along, bit } from "./plank.js";
 import { lights } from "./xmas.js";
+import { bake } from "./craft.js";
 const WOOD = ["#8f665c", "#966c61"], r = (a, b) => a + (b - a) * Math.random();
 // A straight or curled length of board from a to b, square at both ends.
 function piece(pos, a, b, top, under, edge) {
@@ -26,8 +27,8 @@ export class Wreck {
       for (const x of xs) { const far = (q) => Math.min(...[q.a, (q.a + q.b) / 2, q.b].map((s) => { const k = along(s, x, 0); return Math.hypot(k[2] - b.z, k[1] - b.y); })); this.tie(rows.filter((q) => Math.abs(q.x - x) < 0.1).sort((p, q) => far(p) - far(q))[0], bar, [x, low, b.z], 0.03); } }
     for (const l of kit.loose) this.tie(this.bits.find((q) => q.x === 0 && q.b === LONG), this.add(l.geo.clone(), [{ c: l.c, h: l.h, tilt: 0 }], l.mass, {}), l.c, 0.05);
     // Toy bricks: each one hangs on its nearest neighbour until it lets go.
-    if (kit.bricks) { const all = kit.bricks.map((b) => this.add(b.geo.clone(), b.boxes, 0, { mid: b.boxes[0].c })), done = [all[0]]; for (const b of all.slice(1)) { const far = (q) => Math.hypot(...q.mid.map((v, i) => v - b.mid[i])); this.tie(done.reduce((p, q) => (far(q) < far(p) ? q : p)), b, b.mid); done.push(b); } }
-    if (kit.bird) { const m = kit.bird.mesh, c = m.userData.c, g = m.geometry.clone().applyQuaternion(m.quaternion).translate(m.position.x, m.position.y, m.position.z); const bird = this.add(g, [{ c: [c.x, c.y + kit.bird.c[1], c.z], h: kit.bird.h, tilt: 0 }], kit.bird.mass, {}); bird.body.velocity.y += 2.2; }
+    if (kit.bricks) { const all = kit.bricks.map((b) => this.add(join([b.geo, ...(b.live || []).map(bake)]), b.boxes, 0, { mid: b.boxes[0].c })), done = [all[0]]; for (const b of all.slice(1)) { const far = (q) => Math.hypot(...q.mid.map((v, i) => v - b.mid[i])); this.tie(done.reduce((p, q) => (far(q) < far(p) ? q : p)), b, b.mid); done.push(b); } }
+    if (kit.bird) { const m = kit.bird.mesh, c = m.userData.c, g = bake(m); const bird = this.add(g, [{ c: [c.x, c.y + kit.bird.c[1], c.z], h: kit.bird.h, tilt: 0 }], kit.bird.mass, {}); bird.body.velocity.y += 2.2; }
     this.ground = ground; this.wide = walls.length ? Math.min(...walls.map((q) => Math.abs(q[1]))) - 0.3 : 1e9; this.world(at, ground, solids, balls, walls);
   }
   add(geo, boxes, mass, info, extra = []) {

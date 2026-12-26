@@ -1,17 +1,10 @@
 // The brick sled: red, white and green toy bricks with studs, a wreath and a bow on the inside of the nose. Every brick is its own piece, so that is how it breaks.
 import * as THREE from "three";
-import { Tris, facet, join, material } from "./paint.js";
-import { LONG, PATH, along } from "./plank.js";
+import { LONG, at, box, bulk as body, slab } from "./craft.js";
+import { facet, join, material } from "./paint.js";
 const RED = "#d2212b", DARK = "#a3161f", DEEP = "#8a141c", GREEN = "#2f8040", MOSS = "#1d5a2c", WHITE = "#f3f0ea", GREY = "#cfcbd2", GOLD = "#f3b022", AMBER = "#c98512";
-const LOW = 0.004, knots = PATH.slice(1).reduce((l, p, i) => [...l, l[i] + Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])], [0]);
-const at = (s, x, up) => (s < 0 ? [x, 0.1 + up, 1.05 - s] : along(s, x, up)); // behind the tail it just goes straight on
-// A brick from s to e along the sled, following the curl. Its box is what the physics sees.
-function brick(s, e, x0, x1, lo, hi, hue, side = hue) {
-  const t = new Tris(), cut = [s + LOW, ...knots.filter((k) => k > s + 0.03 && k < e - 0.03), e - LOW], X = [x0 + LOW, x1 - LOW]; for (let i = 0; i < cut.length - 1; i++) { const [a, b] = [cut[i], cut[i + 1]], q = (n, k, u) => at(n, X[k], u); t.quad(q(a, 0, hi), q(a, 1, hi), q(b, 1, hi), q(b, 0, hi), hue); t.quad(q(a, 0, lo), q(b, 0, lo), q(b, 1, lo), q(a, 1, lo), DEEP); for (const k of [0, 1]) t.quad(q(a, k, lo), q(a, k, hi), q(b, k, hi), q(b, k, lo), side); }
-  for (const c of [cut[0], cut.at(-1)]) t.quad(at(c, X[0], lo), at(c, X[1], lo), at(c, X[1], hi), at(c, X[0], hi), side); return t.build();
-}
-const body = (s, e, x0, x1, lo, hi) => { const m = (lo + hi) / 2, p = at(s, 0, m), q = at(e, 0, m), dz = q[2] - p[2], dy = q[1] - p[1]; return { c: [(x0 + x1) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], h: [(x1 - x0) / 2 - 0.006, (hi - lo) / 2, Math.hypot(dz, dy) / 2 - 0.006], tilt: Math.atan2(dy, -dz) }; };
-const stud = (x, y, z, hue, r = 0.046) => facet(new THREE.CylinderGeometry(r, r, 0.032, 10), hue, { p: [x, y + 0.014, z] }), box = (w, h, d, hue, p, r = [0, 0, 0]) => facet(new THREE.BoxGeometry(w, h, d), hue, { p, r });
+const LOW = 0.004, brick = (s, e, x0, x1, lo, hi, hue, side = hue) => slab(s, e, x0, x1, lo, hi, hue, side, DEEP);
+const stud = (x, y, z, hue, r = 0.046) => facet(new THREE.CylinderGeometry(r, r, 0.032, 10), hue, { p: [x, y + 0.014, z] });
 const studs = (s, xs, up, hue) => xs.map((x) => { const p = at(s, x, up); return stud(...p, hue); });
 export function pieces() {
   const out = [], add = (geos, ...boxes) => out.push({ geo: join(geos.flat(Infinity)), boxes });
