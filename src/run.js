@@ -10,7 +10,7 @@ const HIT = { arrowL: [0.75, 1.9], arrowR: [0.75, 1.9], pineA: [0.62, 5], pineB:
 const DECK = { hut: [3.2, 3.55, 3.05], rockB: [1.42, 1.42, 1.25], pillar: [1.65, 1.65, 4.5], pillarB: [1.65, 1.65, 4.5], ledgeA: [3.1, 8, 1.15], ledgeB: [3.1, 8, 2.3], ledgeC: [3.1, 8, 3.4], doubleA: [2.1, 2.7, 0.95], doubleB: [2.15, 2.6, 1.6] };
 // Come down into the corner where a double rock's two halves meet and it throws you: straight up at BOOST m/s, in the air for FLY seconds.
 // LIP: how much of the low rock counts, in metres back from the corner, and how far below the top of the tall one you must clip it.
-export const BOOST = 18, FLY = 3.72, LIP = [0.95, 0.3], STEP = 2.1;
+export const BOOST = 18, FLY = 3.72, LIP = [0.5, 0.47], STEP = 2.1;
 // Every other rock with snow on top throws you too if you come down on its rim: 1 right on the edge, 0 at the end of the strip that counts (or not such a rock).
 const RIM = new Set(["rockB", "pillar", "pillarB", "ledgeA", "ledgeB", "ledgeC"]);
 export function brink(o, x, s) { if (!o || !RIM.has(o.kind)) return 0; const { a, b } = o.deck, dx = x - o.x, ds = s - o.s, r = Math.hypot(dx / a, ds / b); if (r < 0.2) return 0; const off = Math.abs(Math.hypot(dx, ds) * (1 / r - 1)); return clamp(1 - off / Math.min(0.9, 0.42 * Math.min(a, b)), 0, 1); }
