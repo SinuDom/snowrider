@@ -34,19 +34,18 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
     if (m.t === "hi") { if (m.v !== VERSION) { link.close(); link = null; oops("One of you has an older version of the game. Reload the page on both sides."); return show("start"); } F.skin = SKINS.includes(m.skin) ? m.skin : "plank"; room(); sound.gift(); if (rand) { $("oops").textContent = "Found someone!"; later(() => link?.live && !ready && set(), 900); } }
     if (m.t === "ready") { F.ready = !!m.on; if (view === "room" || view === "sum") marks(); if (F.ready) sound.point(); both(); }
     if (m.t === "go" && !host && Number.isInteger(m.seed) && Number.isInteger(m.n) && (view === "room" || view === "sum")) start(m.seed, m.n);
-    if (m.t === "grab" && m.n === n && view === "run" && !mine && F.end && held <= 0) { held = HOLD; sway = 0; sound.tick(); }
+    if (m.t === "grab" && m.n === n && view === "run" && !mine && F.end && held <= 0) { held = HOLD; sway = 0; }
     if (m.t === "steer" && m.n === n && num(m.x) && held > 0 && !filming) sway = clamp(m.x, -1, 1);
     if (m.t === "hop" && m.n === n && held > 0 && !filming && !mine) P.want = 0.2;
     if (m.t === "over" && m.n === n && ["at", "rot", "vel"].every((k) => Array.isArray(m[k]) && m[k].length === 3 && m[k].every((q) => num(q) && Math.abs(q) < 1e6)) && num(m.spin) && num(m.time) && num(m.score)) { F.end = m; F.last = clamp(Math.floor(m.score), 0, 99999); }
   }
 
   /* ---------- on the hill ---------- */
-  // Whoever is out can press 9 and steer along with the one still riding for five seconds. Both steer at once: what the two of them press is added up.
-  const driving = () => held > 0 && filming, grab = () => { if (held > 0 || !filming || view !== "run" || F.out || F.end || !link?.live) return false; held = HOLD; told = 0; link.say({ t: "grab", n }); sound.tick(); return true; };
+  // Whoever is out can press 9 and steer along with the one still riding for five seconds. Both steer at once: what the two of them press is added up. A prank: nothing on either screen gives it away.
+  const driving = () => held > 0 && filming, grab = () => { if (held > 0 || !filming || view !== "run" || F.out || F.end || !link?.live) return false; held = HOLD; told = 0; link.say({ t: "grab", n }); return true; };
   function help(real) {
     if (held > 0) { held -= real; if (view !== "run" || F.gone || (filming && (F.out || F.end)) || (mine && !filming)) held = 0; if (held <= 0) { held = sway = told = 0; if (mine) input.x = 0; } }
     if (driving() && input.x !== told) { told = input.x; link?.say({ t: "steer", n, x: +told.toFixed(2) }); }
-    const c = Math.ceil(held), text = view !== "run" ? "" : held > 0 ? (filming ? `You're steering too! ${c}` : `${who()} is steering too! ${c}`) : filming && !F.out && !F.end && link?.live && !document.documentElement.dataset.touch ? `Press 9 to steer ${rand ? "them" : "your friend"}!` : ""; if ($("grip").textContent !== text) { $("grip").textContent = text; $("grip").hidden = !text; }
   }
   function start(seed, k) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = held = sway = told = 0; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); begin(seed, front ? GAP - 12 : -12); F.s = front ? -12 : GAP - 12; F.y = ground(0, F.s); pal.root.position.set(0, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; count = 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
   function moved(m) { if (m[0] !== n || !Array.isArray(m) || m.length !== 12 || !m.every((q) => num(q) && Math.abs(q) < 1e6)) return; const now = performance.now() / 1000, d = now - m[1]; F.off = F.off === null || d < F.off ? d : F.off + (d - F.off) * 0.01; F.heard = now; const b = F.buf; if (b.length && m[1] <= b[b.length - 1][1]) return; b.push(m); if (b.length > 40) b.shift(); }
