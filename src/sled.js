@@ -5,10 +5,9 @@ import { plank } from "./plank.js";
 import { Wreck } from "./wreck.js";
 import { xmas } from "./xmas.js";
 import { brickSled } from "./brick.js";
-import { bee, donut, frog, ginger, rainbow } from "./cute.js";
-import { hamster, puppy } from "./pets.js";
+import { donut, ginger } from "./cute.js";
 const bar = (z, y, w, tilt = 0) => join([facet(new THREE.BoxGeometry(w, 0.1, 0.22), "#8a6057", { p: [0, y, z], r: [tilt, 0, 0] }), ...[-0.36, 0, 0.36].map((x) => facet(new THREE.IcosahedronGeometry(0.032, 0), "bolt", { p: [x, y + 0.055 * Math.cos(tilt), z + 0.055 * Math.sin(tilt)] }))]);
-const wood = () => { const m = material(THREE.DoubleSide); const kit = { planks: [-1, 0, 1].map((k) => ({ x: k * 0.35, w: 0.335, seed: k ? 0 : 1 })), bars: [[-1.4, 0.74, 1.12], [-0.58, 0.215, 1.16], [0.12, 0.2, 1.16], [0.82, 0.2, 1.16]].map(([z, y, w]) => ({ z, y, w, h: 0.1, d: 0.22, hue: "#8a6057" })), loose: [] }; return { kit, parts: [plank(-0.35, 0.335, 0), plank(0, 0.335, 1), plank(0.35, 0.335, 0), bar(-1.4, 0.74, 1.12), bar(-0.58, 0.215, 1.16), bar(0.12, 0.2, 1.16), bar(0.82, 0.2, 1.16)].map((g) => new THREE.Mesh(g, m)) }; }, MAKE = { plank: wood, xmas, brick: brickSled, ginger, donut, frog, bee, rainbow, puppy, hamster };
+const wood = () => { const m = material(THREE.DoubleSide); const kit = { planks: [-1, 0, 1].map((k) => ({ x: k * 0.35, w: 0.335, seed: k ? 0 : 1 })), bars: [[-1.4, 0.74, 1.12], [-0.58, 0.215, 1.16], [0.12, 0.2, 1.16], [0.82, 0.2, 1.16]].map(([z, y, w]) => ({ z, y, w, h: 0.1, d: 0.22, hue: "#8a6057" })), loose: [] }; return { kit, parts: [plank(-0.35, 0.335, 0), plank(0, 0.335, 1), plank(0.35, 0.335, 0), bar(-1.4, 0.74, 1.12), bar(-0.58, 0.215, 1.16), bar(0.12, 0.2, 1.16), bar(0.82, 0.2, 1.16)].map((g) => new THREE.Mesh(g, m)) }; }, MAKE = { plank: wood, xmas, brick: brickSled, ginger, donut };
 export class Sled {
   constructor(scene) { this.scene = scene; this.root = new THREE.Group(); this.root.rotation.order = "YXZ"; this.tip = new THREE.Group(); this.root.add(this.tip); scene.add(this.root); this.made = {}; this.skin = "plank"; this.parts = []; this.reset(); }
   // Each part turns about its own middle when the sled comes apart.

@@ -1,6 +1,6 @@
 // Draws the shop pictures from the real models into public/. Build first, then build again to ship them.
 import { writeFileSync } from "node:fs"; import { close, open } from "./lib.mjs"; const p = await open({ viewport: { width: 1200, height: 800 } });
-for (const k of ["plank", "xmas", "brick", "ginger", "donut", "frog", "bee", "rainbow", "puppy", "hamster"]) {
+for (const k of ["plank", "xmas", "brick", "ginger", "donut"]) {
   const d = await p.evaluate((k) => {
     const g = game, r = g.sled.root, view = document.getElementById("view"); g.sled.wear(k); g.sled.update(0.4, 0, false); for (const o of g.scene.children) o.visible = o === r; r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); g.sled.tip.position.set(0, 0, 0); const tall = !["plank", "xmas", "brick"].includes(k); g.cam.fov = tall ? 34.5 : k === "brick" ? 33 : 30; g.cam.aspect = 1.5; g.cam.updateProjectionMatrix(); g.cam.position.set(2.6, 2.3, 4.1); g.cam.lookAt(0, tall ? 0.46 : 0.38, -0.25); g.cam.updateMatrixWorld();
     // Drawn on white and on black: the difference is how see-through each pixel is.
