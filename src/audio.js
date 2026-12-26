@@ -35,7 +35,7 @@ export const sound = {
   quiet() { if (side) for (const [n, l] of Object.entries(L)) l.g.setTargetAtTime(n === "wind" ? 0.1 : 0, C.currentTime, 0.04); },
   jump() { play("step", 0.9, 1.25); play("spray", 0.35, 1.3); },
   land(k) { play("soft", 0.75 + k * 0.75); play("step", 0.8 + k * 0.6, 0.9); play("spray", 0.3 + k * 0.55); },
-  gift() { play("jingle", 0.9); play("tap", 0.6, 1.2); }, point() { play("ting", 0.42, 0.62); },
+  gift() { play("jingle", 0.9); play("tap", 0.6, 1.2); }, point() { play("ting", 0.7, 0.62); },
   // The sled hits: one big blow of wood with weight behind it, then every crack and knock as it happens.
   crash(fell) { play("smash", 1.25, 0.86); play("soft", 1.3); play("spray", 0.8, 0.8); if (fell) play("wind", 0.6, 1.3); this.last = this.split = C ? C.currentTime : 0; },
   snap() { if (!C || C.currentTime - (this.split || 0) < 0.07) return; this.split = C.currentTime; play("crack", 0.75); },
