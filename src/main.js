@@ -88,12 +88,12 @@ function crash(what, o) {
   const at = { x: P.x - gx * back, s: P.s - gs * back }, v = Math.min(P.v, 32) * 0.86, X = at.x + nx * 1.4, S = at.s + ns * 1.4, spin = -P.rate, vy = P.fell ? P.vy * 0.6 : Math.max(-3, P.vy * 0.6); shot.v = P.v; shot.hit.set(X, sled.root.position.y + 0.4, -S);
   // The way in: where the sled was over the last few metres, ending where it hit.
   const last = { p: sled.root.position.clone(), q: sled.root.quaternion.clone() }, far = P.v * COME; shot.path = [last]; shot.long = 0; for (let i = trail.length - 1; i >= 0 && shot.long < far; i--) { const h = trail[i], n = shot.path[0]; if (-h.p.z > at.s - 0.05) continue; h.d = h.p.distanceTo(n.p); shot.long += h.d; shot.path.unshift(h); } shot.at = shot.long > 1 ? shot.long / P.v : 0; shot.gone = 0;
-  sled.crack({ v: new THREE.Vector3(gx * v, vy, -gs * v), spin, at, ...about(at), crackle: () => sound.snap(), knock: (f) => endT > shot.at + 0.05 && f > 1.6 && sound.knock(Math.min(1, f / 11)) }); // made ready now, so nothing stutters at the hit
+  sled.crack({ v: new THREE.Vector3(gx * v, vy, -gs * v), spin, at, ...about(at), crackle: () => sound.snap(sled.plastic), knock: (f) => endT > shot.at + 0.05 && f > (sled.plastic ? 0.8 : 1.6) && sound.knock(Math.min(1, f / 11), sled.plastic) }); // made ready now, so nothing stutters at the hit
   for (const b of run.balls) for (const q of b.list) { const t = Math.min(shot.at, Math.max(0, (WALL - 2.6 + q.x * Math.sign(q.v)) / Math.abs(q.v))); q.x -= q.v * t; q.s += 2.2 * t; q.rz += q.v * t; } // rolling snowballs go back too, so they meet you again
   shot.impact = () => {
     sled.root.position.copy(last.p); sled.root.quaternion.copy(last.q);
     sled.smash();
-    sound.quiet(); sound.crash(P.fell); fx.floor = (x, z) => deep(x, -z); for (let i = 0; i < 60; i++) fx.shard(X + r1() * 0.5, last.p.y + Math.random() * 0.5, -S + r1() * 0.5, gx * v * 0.2 + r1() * 4.5, 0.6 + Math.random() * 4.6, -gs * v * 0.2 + r1() * 4.5, 0.02 + Math.random() * 0.07, 0.9 + Math.random() * 0.8);
+    sound.quiet(); sound.crash(P.fell, sled.plastic); fx.floor = (x, z) => deep(x, -z); for (let i = 0; i < 60; i++) fx.shard(X + r1() * 0.5, last.p.y + Math.random() * 0.5, -S + r1() * 0.5, gx * v * 0.2 + r1() * 4.5, 0.6 + Math.random() * 4.6, -gs * v * 0.2 + r1() * 4.5, 0.02 + Math.random() * 0.07, 0.9 + Math.random() * 0.8);
     if (o?.it && /pine|bare/.test(o.kind)) { shot.tree = { it: o.it, rx: o.it.rx || 0, rz: o.it.rz || 0 }; for (let i = 0; i < 80; i++) { const a = Math.random() * 6.28, d = 0.5 + Math.random() * 1.9; fx.shard(o.x + Math.cos(a) * d, o.it.y + 2.1 + Math.random() * 3.2, -o.s + Math.sin(a) * d, r1() * 0.7, r1() * 0.5, r1() * 0.7, 0.03 + Math.random() * 0.06, 1.3 + Math.random() * 0.9); } }
   }; shot.tree = null;
   // Stand where the hit and the way in can both be seen, in front of you if there is room.

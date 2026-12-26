@@ -1,5 +1,5 @@
 // The shop: gifts picked up on the hill buy other sleds.
-const $ = (id) => document.getElementById(id), PRICE = { plank: 0, xmas: 100 };
+const $ = (id) => document.getElementById(id), PRICE = { plank: 0, xmas: 100, brick: 200 };
 export function shop({ save, keep, wear }) {
   let open = false; save.spent ??= 0; save.owns ??= ["plank"]; save.skin ??= "plank"; if (save.owns.includes("dancer")) { save.owns = save.owns.filter((k) => k !== "dancer"); save.spent = Math.max(0, save.spent - 100); if (save.skin === "dancer") save.skin = "plank"; keep(); } // that sled is gone: gifts back
   if (!save.owns.includes(save.skin)) save.skin = "plank"; const purse = () => save.gifts - save.spent;

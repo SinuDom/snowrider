@@ -3,7 +3,8 @@
 import hit1 from "./sfx/hit1.mp3"; import hit2 from "./sfx/hit2.mp3"; import hit3 from "./sfx/hit3.mp3"; import hit4 from "./sfx/hit4.mp3"; import knock1 from "./sfx/knock1.mp3"; import knock2 from "./sfx/knock2.mp3"; import knock3 from "./sfx/knock3.mp3"; import crack1 from "./sfx/crack1.mp3"; import crack2 from "./sfx/crack2.mp3"; import crack3 from "./sfx/crack3.mp3"; import crack4 from "./sfx/crack4.mp3"; import crack5 from "./sfx/crack5.mp3"; import tap1 from "./sfx/tap1.mp3"; import tap2 from "./sfx/tap2.mp3"; import tap3 from "./sfx/tap3.mp3";
 import jingle1 from "./sfx/jingle1.mp3"; import jingle2 from "./sfx/jingle2.mp3"; import jingle3 from "./sfx/jingle3.mp3"; import bells from "./sfx/bells.mp3"; import ting from "./sfx/ting.mp3"; import chip1 from "./sfx/chip1.mp3"; import chip2 from "./sfx/chip2.mp3"; import chip3 from "./sfx/chip3.mp3";
 import snow0 from "./sfx/snow0.mp3"; import snow1 from "./sfx/snow1.mp3"; import snow3 from "./sfx/snow3.mp3"; import soft0 from "./sfx/soft0.mp3"; import soft1 from "./sfx/soft1.mp3"; import soft3 from "./sfx/soft3.mp3"; import spray from "./sfx/spray.mp3"; import wind from "./sfx/wind.mp3";
-const TAPES = { smash: [hit1, hit2, hit3, hit4], knock: [knock1, knock2, knock3], crack: [crack1, crack2, crack3, crack4, crack5], tap: [tap1, tap2, tap3], jingle: [jingle1, jingle2, jingle3], bells: [bells], ting: [ting], chip: [chip1, chip2, chip3], step: [snow0, snow1, snow3], soft: [soft0, soft1, soft3], spray: [spray], wind: [wind] }, S = {};
+import brick1 from "./sfx/brick1.mp3"; import brick2 from "./sfx/brick2.mp3"; import brick3 from "./sfx/brick3.mp3"; import brick4 from "./sfx/brick4.mp3"; import brick5 from "./sfx/brick5.mp3"; import spill1 from "./sfx/spill1.mp3"; import spill2 from "./sfx/spill2.mp3";
+const TAPES = { brick: [brick1, brick2, brick3, brick4, brick5], spill: [spill1, spill2], smash: [hit1, hit2, hit3, hit4], knock: [knock1, knock2, knock3], crack: [crack1, crack2, crack3, crack4, crack5], tap: [tap1, tap2, tap3], jingle: [jingle1, jingle2, jingle3], bells: [bells], ting: [ting], chip: [chip1, chip2, chip3], step: [snow0, snow1, snow3], soft: [soft0, soft1, soft3], spray: [spray], wind: [wind] }, S = {};
 let C, out, tone, side, on = true, L = {};
 // The long snow sounds take a second or more to work out on a phone, so they are made bit by bit while the start screen is up.
 const SR = 44100, SEC = 11, made = {}; function* stereo(sec, f, fade = 0) { const n = Math.floor(SR * sec), both = []; for (let c = 0; c < 2; c++) { const d = new Float32Array(n); yield* f(d); for (let i = 0; i < fade; i++) { const t = i / fade; d[i] = d[i] * Math.sqrt(t) + d[n - fade + i] * Math.sqrt(1 - t); } both.push(d.subarray(0, n - fade)); } return both; }
@@ -37,9 +38,9 @@ export const sound = {
   land(k) { play("soft", 0.75 + k * 0.75); play("step", 0.8 + k * 0.6, 0.9); play("spray", 0.3 + k * 0.55); },
   gift() { play("jingle", 0.9); play("tap", 0.6, 1.2); }, point() { play("ting", 0.7, 0.62); },
   // The sled hits: one big blow of wood with weight behind it, then every crack and knock as it happens.
-  crash(fell) { play("smash", 1.25, 0.86); play("soft", 1.3); play("spray", 0.8, 0.8); if (fell) play("wind", 0.6, 1.3); this.last = this.split = C ? C.currentTime : 0; },
-  snap() { if (!C || C.currentTime - (this.split || 0) < 0.07) return; this.split = C.currentTime; play("crack", 0.75); },
-  knock(k) { if (!C || C.currentTime - (this.last || 0) < 0.06) return; this.last = C.currentTime; play("knock", 0.15 + 0.6 * k); play("step", 0.4 * k); },
+  crash(fell, plastic) { if (plastic) { play("spill", 1.5); play("brick", 1.2, 0.8); } else play("smash", 1.25, 0.86); play("soft", 1.3); play("spray", 0.8, 0.8); if (fell) play("wind", 0.6, 1.3); this.last = this.split = C ? C.currentTime : 0; },
+  snap(plastic) { if (!C || C.currentTime - (this.split || 0) < 0.07) return; this.split = C.currentTime; if (plastic) play("brick", 0.8, 1.1); else play("crack", 0.75); },
+  knock(k, plastic) { if (!C || C.currentTime - (this.last || 0) < 0.06) return; this.last = C.currentTime; if (plastic) return play("brick", 0.25 + 0.75 * k); play("knock", 0.15 + 0.6 * k); play("step", 0.4 * k); },
   // Through a fence. k: how near it is. Two rails side by side count as one.
   fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play("smash", 1.15 * k); },
   // A plank coming down on the snow.

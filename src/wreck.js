@@ -25,6 +25,8 @@ export class Wreck {
     for (const b of kit.bars) { const low = b.y - b.h / 2, xs = [-0.36, 0, 0.36], bar = this.add(piece((x, u, up) => [x, low + up * b.h, b.z + (u * b.d) / 2], -b.w / 2, b.w / 2, () => b.hue, b.under || "#6f4a43", b.under || "#7a534b"), [{ c: [0, b.y, b.z], h: [b.w / 2, b.h / 2, b.d / 2], tilt: 0 }], 0, {}, b.lights ? lights(...b.lights, xs) : []);
       for (const x of xs) { const far = (q) => Math.min(...[q.a, (q.a + q.b) / 2, q.b].map((s) => { const k = along(s, x, 0); return Math.hypot(k[2] - b.z, k[1] - b.y); })); this.tie(rows.filter((q) => Math.abs(q.x - x) < 0.1).sort((p, q) => far(p) - far(q))[0], bar, [x, low, b.z], 0.03); } }
     for (const l of kit.loose) this.tie(this.bits.find((q) => q.x === 0 && q.b === LONG), this.add(l.geo.clone(), [{ c: l.c, h: l.h, tilt: 0 }], l.mass, {}), l.c, 0.05);
+    // Toy bricks: each one hangs on its nearest neighbour until it lets go.
+    if (kit.bricks) { const all = kit.bricks.map((b) => this.add(b.geo.clone(), b.boxes, 0, { mid: b.boxes[0].c })), done = [all[0]]; for (const b of all.slice(1)) { const far = (q) => Math.hypot(...q.mid.map((v, i) => v - b.mid[i])); this.tie(done.reduce((p, q) => (far(q) < far(p) ? q : p)), b, b.mid); done.push(b); } }
     if (kit.bird) { const m = kit.bird.mesh, c = m.userData.c, g = m.geometry.clone().applyQuaternion(m.quaternion).translate(m.position.x, m.position.y, m.position.z); const bird = this.add(g, [{ c: [c.x, c.y + kit.bird.c[1], c.z], h: kit.bird.h, tilt: 0 }], kit.bird.mass, {}); bird.body.velocity.y += 2.2; }
     this.world(at, ground, solids, balls, walls);
   }
