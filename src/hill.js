@@ -1,6 +1,6 @@
 // The shape of the hill. x = metres right of the middle, s = metres downhill (world z is -s).
 import { clamp, lerp, smooth } from "./util.js";
-export const WALL = 27, CELL = 2.5;
+export let WALL = 27; export const CELL = 2.5, WIDE = 27, valley = (w) => { WALL = w; }; // WALL: half the width of the valley, less in a race
 export const sections = []; // { a, b, y, drop, run, void: [from, to], floes }
 export const LEAN = 0.125;
 // The speed the hill lets you reach, which grows the further you get.
@@ -10,7 +10,7 @@ export const wallAt = (s, side) => WALL + noise(s + side * 40) * 1.1;
 export const sectionAt = (s) => { for (let i = sections.length - 1; i > 0; i--) if (s >= sections[i].a) return sections[i]; return sections[0]; };
 export function profile(s, q = sectionAt(s)) { const t = s - q.a; return q.y - LEAN * t - q.drop * smooth(q.at, q.at + q.run, t); }
 // The snow as if there were no holes in it.
-export function snow(x, s) { const a = Math.abs(x); return profile(s) + 2 * smooth(16, 28.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
+export function snow(x, s) { const a = Math.abs(x); return profile(s) + 2 * smooth(WALL - 11, WALL + 1.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
 // On top of the cliffs, along both sides, runs a shelf wide enough to ride on. It starts EDGE_IN metres past the wall and runs out into open snow, where a line of trees marks how far you can go.
 export const EDGE_IN = 1, EDGE_OUT = 17;
 export const rim = (s, k) => { const h = 7.6 + Math.sin(s * 0.043 + k * 2) * 2.2 + Math.sin(s * 0.13 + k) * 0.5, e = sectionAt(s).span; return e ? lerp(h, clamp(h, 7, 8.2), 1 - smooth(9, 26, Math.abs(s - e.s))) : h; }; // level with a bridge where one meets it

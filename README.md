@@ -14,6 +14,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Cliff tops:** a big jump off a double rock can carry you up on to the cliffs. There is snow, trees, presents and always a way through, and you can drop back into the valley. Every 800 to 1000 m a wall of rock cuts the cliff top off and you have to: signs point the way, and the valley below is cleared for landing. Tests: `scripts/high.mjs`.
 - **Shop:** gifts buy sleds, 100 to 200 each: Christmas, Gingerbread, Donut and Brick. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
+- **Race:** choose Race under Play together. You start side by side in a narrower valley, and after red, yellow, green it is 1000 metres to the finish, with every kind of obstacle in a new order each time and no presents. A mirror at the side shows the other one. Crash and you blink for two seconds, then ride on. Both ride their own clock from green to finish; the shorter time wins.
 - **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. Quick match pairs two people who press it at about the same time, with no code. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
 - **P** pauses, **M** mutes. Gamepads work too.
 
@@ -24,11 +25,12 @@ npm run build  # finished game in dist/
 npm test       # plays the build through its real controls
 npm run phone  # touch, turning, and rescue when a phone's graphics fail
 npm run duo    # two browsers play together
+node scripts/race.mjs map   # the race; also wild, duo and quick
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed
 ```
 
-Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
+Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/race.js` the race · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
 The look and handling follow Snow Rider 3D. All models and code here are original and nothing is taken from that game. The snow and wind under the sled are made in code; every other sound is a public-domain recording (`src/sfx`). Typeface: Open Sans (OFL).
 
