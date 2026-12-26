@@ -7,6 +7,7 @@ import { Fx } from "./fx.js";
 import { facet, facing, join, material } from "./paint.js";
 import { EDGE_IN, EDGE_OUT, WALL, bend, curl, middle, warp, ground, land as snow, ledgeWay, pace, past, profile, sections, shelf, wallAt } from "./hill.js";
 import { sound } from "./audio.js";
+import { PETS } from "./pets.js";
 import { shop } from "./shop.js";
 import { together } from "./duo.js";
 import { BLINK, FINISH, RUSH, risky, spot } from "./race.js";
@@ -28,8 +29,10 @@ const P = {}, eye = new THREE.Vector3(), aim = new THREE.Euler(0, 0, 0, "YXZ"), 
 let low = false, sky = 0, mode = "title", time = 0, slide = 1, endT = 0, bump = 0, bumpV = 0, auto = false, shown = 0, steps = 0, party = false;
 function begin(seed = (Math.random() * 1e9) | 0, race = false) { run.reset(seed, race); sign.visible = !race; show.reset(); sled.reset(); fx.clear(); trail.length = 0; shot.at = 0; shot.impact = shot.tree = null; document.body.removeAttribute("data-crash"); Object.assign(P, { x: 0, s: 0, y: snow(0, 0), v: 9, go: 0, yaw: 0, rate: 0, look: 0, tip: 0, deck: null, vy: 0, big: false, high: false, air: false, airT: 0, coyote: 0, want: 0, pitch: -0.1, roll: 0, lean: 0, s0: 0, score: 0, gifts: 0, spit: 0, out: 0, kick: false, fresh: 0, rush: 0, done: false, skip: 0, kept: 0 }); bump = bumpV = 0; endT = 0; shown = 0; sign.position.set(-4.6, snow(-4.6, 5.5), -5.5); sign.rotation.set(-0.03, 0.34, 0.02); $("gifts").textContent = "0"; $("star").className = ""; }
 const show = new Start({ fx, sound, calm });
-function title() { mode = "title"; begin(7); show.reset(); slide = 0; letter(); ui(); }
-function play() { sound.start(); low = mode !== "title"; slide = 0.001; begin(); show.begin(); mode = "ride"; ui(); if (save.plays < 2) { $("how").textContent = touch ? "Hold left or right to steer. Press both sides to jump." : "← → to steer. ↑ to jump."; $("how").className = "on"; setTimeout(() => ($("how").className = ""), 5600); } document.activeElement?.blur(); }
+// Who rides along on the Christmas sled. Drawn before each run, and never the one from the run before; the one you see on the title comes along on the next run.
+let animal = null; const invite = () => { if (animal) return; const l = Object.keys(PETS).filter((k) => k !== save.pet); animal = l[Math.floor(Math.random() * l.length)]; sled.pet(animal); }, aboard = () => { invite(); save.pet = animal; animal = null; keep(); };
+function title() { mode = "title"; begin(7); invite(); show.reset(); slide = 0; letter(); ui(); }
+function play() { sound.start(); low = mode !== "title"; slide = 0.001; begin(); aboard(); show.begin(); mode = "ride"; ui(); if (save.plays < 2) { $("how").textContent = touch ? "Hold left or right to steer. Press both sides to jump." : "← → to steer. ↑ to jump."; $("how").className = "on"; setTimeout(() => ($("how").className = ""), 5600); } document.activeElement?.blur(); }
 // Back to the start screen. Leaving a paused run still keeps its gifts and stars.
 function home() { if (mode === "pause" && !duo.on) { save.plays++; save.gifts += P.gifts; save.best = Math.max(save.best, P.score); keep(); } title(); keys.clear(); tips.clear(); input.x = 0; sound.start(); sound.quiet(); document.activeElement?.blur(); }
 function pause(v) { if (v && mode === "ride") { mode = "pause"; sound.quiet(); } else if (!v && mode === "pause") mode = "ride"; ui(); }
@@ -176,7 +179,7 @@ let tried = null, rest = 0; function tune(fps) { if (document.hidden) return; co
 /* ---------- controls ---------- */
 const stall = shop({ save, keep, wear: (k) => sled.wear(k) });
 const input = { x: 0 }, duo = together({ input, revive, ruin: () => crash("nothing"), scene, cam, save, keep, calm, run, fx, P, title: home, solids: about, wake: (F, p, yaw, real) => { const k = F.air ? 0 : foot(F.s); if (k > 0.02) F.left = throwUp(fx, p, yaw, F.v, k, real, F.left || 0); }, cross: (F, far) => { for (const o of run.solid) if (o.kind === "fence" && o.s > far - 0.6 && o.s < F.s + 1.1 && Math.abs(o.x - F.x) < o.half + 0.3 && F.y < o.top - 0.08 && F.y > o.low) through(o, 0, 1, F.v); }, me: () => { const r = sled.root; return [r.position.x, r.position.y, r.position.z, r.rotation.x, r.rotation.y, r.rotation.z, P.lean, (P.v * Math.cos(P.go)) / Math.max(0.3, 1 - curl(P.s) * P.x), P.out > 0 ? 2 : P.air ? 1 : 0, P.score]; },
-  begin: (seed, s, x, race) => { sound.start(); begin(seed, race); slide = race ? 1 : 0.001; low = true; P.x = x; P.s = P.s0 = s; P.y = snow(x, s); mode = "count"; show.begin(); ui(); document.activeElement?.blur(); }, go: () => { mode = "ride"; ui(); steer(); feel(); }, gifted: (g, seen) => { props.swap(g, "giftB"); fx.blue(g); if (seen) sound.gift(); } });
+  begin: (seed, s, x, race) => { sound.start(); begin(seed, race); aboard(); slide = race ? 1 : 0.001; low = true; P.x = x; P.s = P.s0 = s; P.y = snow(x, s); mode = "count"; show.begin(); ui(); document.activeElement?.blur(); }, go: () => { mode = "ride"; ui(); steer(); feel(); }, gifted: (g, seen) => { props.swap(g, "giftB"); fx.blue(g); if (seen) sound.gift(); } });
 const keys = new Set(), LEFT = ["ArrowLeft", "KeyA"], RIGHT = ["ArrowRight", "KeyD"], JUMP = ["ArrowUp", "KeyW", "Space"]; let latest = 0; const steer = () => { const l = LEFT.some((k) => keys.has(k)), r = RIGHT.some((k) => keys.has(k)); input.x = l && r ? latest : r ? 1 : l ? -1 : 0; }, ready = () => !stall.open && !duo.on && (mode === "title" || (mode === "over" && endT > 0.9)), hop = () => (P.want = 0.2);
 // The last three letters pressed, each within two seconds of the one before. Arrows and other keys don't count.
 let typed = "", typedAt = 0; function spell(e) { if (!/^[a-z]$/i.test(e.key)) return ""; const now = performance.now(); typed = ((now - typedAt < 2000 ? typed : "") + e.key.toLowerCase()).slice(-3); typedAt = now; return typed; }

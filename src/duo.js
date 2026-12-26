@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Link } from "./link.js";
 import { Sled } from "./sled.js";
 import { PRICE } from "./shop.js";
+import { PETS } from "./pets.js";
 import { ground, land as snow, warp } from "./hill.js";
 import { sound } from "./audio.js";
 import { FINISH } from "./race.js";
@@ -40,6 +41,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
     if (m.t === "ping" && num(m.a)) return link?.say({ t: "pong", a: m.a, b: now() }); if (m.t === "pong" && num(m.a) && num(m.b)) { const t = now(), trip = t - m.a; if (trip >= 0 && link && !(trip > (link.trip ?? 9) * 1.05)) { link.trip = trip; link.clock = m.b - (m.a + t) / 2; } return; }
     if (m.t === "hi") { if (m.v !== VERSION) { link.close(); link = null; oops("One of you has an older version of the game. Reload the page on both sides."); return show("start"); } F.skin = SKINS.includes(m.skin) ? m.skin : "plank"; if (!host) kind(!!m.race); room(); sound.gift(); if (rand) { $("oops").textContent = "Found someone!"; later(() => link?.live && !ready && set(), 900); } }
     if (m.t === "kind" && view === "room" && !rand) { kind(!!m.race); sound.tick(); }
+    if (m.t === "pet" && m.n === n && Object.keys(PETS).includes(m.k)) pal.pet(m.k); // who rides along with them
     if (m.t === "fin" && racing && m.n === n && num(m.time) && m.time > 5 && F.mark === null) { F.mark = +clamp(m.time, 5, 3600).toFixed(2); if (view === "run" && mark === null) tell(`${who()} finished!`); if (view === "sum") verdict(); }
     if (m.t === "ready") { F.ready = !!m.on; if (view === "room" || view === "sum") marks(); if (F.ready) sound.point(); both(); }
     if (m.t === "go" && !host && Number.isInteger(m.seed) && Number.isInteger(m.n) && (view === "room" || view === "sum")) { if (!!m.race !== race) kind(!!m.race); start(m.seed, m.n, num(m.at) && link.clock !== undefined ? m.at - link.clock : now() + LIGHTS); }
@@ -59,7 +61,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
     if (held) { if (!link || view !== "run" || F.gone || (filming && (F.out || F.end)) || (mine && !filming)) { held = false; sway = told = 0; if (mine) input.x = 0; } }
     since9 += real; if (!filming && since9 > 1.2) sway = 0; /* nothing heard for a while: let go */ if (driving() && (input.x !== told || (told && since9 > 0.3))) { told = input.x; since9 = 0; link?.say({ t: "steer", n, x: +told.toFixed(2) }); }
   }
-  function start(seed, k, at) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = sway = told = 0; held = false; num2 = -1; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); racing = race; mark = null; $("sum").classList.toggle("race", race); const side = front ? -1.7 : 1.7; wing = -Math.sign(side); if (race) begin(seed, 0, side, true); else begin(seed, front ? GAP - 12 : -12, 0, false); F.x = race ? -side : 0; F.s = race ? 0 : front ? -12 : GAP - 12; F.y = ground(F.x, F.s); pal.root.position.set(F.x, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; green = at; count = race ? at - now() : 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
+  function start(seed, k, at) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = sway = told = 0; held = false; num2 = -1; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); racing = race; mark = null; $("sum").classList.toggle("race", race); const side = front ? -1.7 : 1.7; wing = -Math.sign(side); if (race) begin(seed, 0, side, true); else begin(seed, front ? GAP - 12 : -12, 0, false); link?.say({ t: "pet", n, k: save.pet }); F.x = race ? -side : 0; F.s = race ? 0 : front ? -12 : GAP - 12; F.y = ground(F.x, F.s); pal.root.position.set(F.x, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; green = at; count = race ? at - now() : 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
   function moved(m) { if (m[0] !== n || !Array.isArray(m) || m.length !== 12 || !m.every((q) => num(q) && Math.abs(q) < 1e6)) return; const now = performance.now() / 1000, d = now - m[1]; F.off = F.off === null || d < F.off ? d : F.off + (d - F.off) * 0.01; F.heard = now; const b = F.buf; if (b.length && m[1] <= b[b.length - 1][1]) return; b.push(m); if (b.length > 40) b.shift(); }
   // How much to hurry or hold back, so one rides ahead and the other a little behind, in sight of each other.
   function hurry() { if (racing || view !== "run" || F.out || F.end || F.off === null || performance.now() / 1000 - F.heard > 1.5) return 1; const e = P.s - F.s - (front ? GAP : -GAP); return 1 - (e > 0 ? Math.min(0.26, e * 0.02) : Math.max(-0.16, e * 0.016)); }
