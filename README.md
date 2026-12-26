@@ -14,7 +14,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Cliff tops:** a big jump off a double rock can carry you up on to the cliffs. There is snow, trees, presents and always a way through, and you can drop back into the valley. Every 800 to 1000 m a wall of rock cuts the cliff top off and you have to: signs point the way, and the valley below is cleared for landing. Tests: `scripts/high.mjs`.
 - **Shop:** gifts buy sleds, 100 to 200 each: Christmas, Gingerbread, Donut and Brick. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
-- **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. Quick match pairs two people who press it at about the same time, with no code. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
+- **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. Whoever crashes first watches the other and can press 9 to steer along for five seconds. Quick match pairs two people who press it at about the same time, with no code. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
 - **P** pauses, **M** mutes. Gamepads work too.
 
 ```

@@ -6,9 +6,9 @@ import { PRICE } from "./shop.js";
 import { ground, land as snow } from "./hill.js";
 import { sound } from "./audio.js";
 import { clamp, damp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 8, SKINS = Object.keys(PRICE), num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
-export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake, cross }) {
-  for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, rand = false, mine = null, face = 0, timers = [];
+const $ = (id) => document.getElementById(id), GAP = 18, LAG = 0.12, FAR = 400, VERSION = 9, HOLD = 5, SKINS = Object.keys(PRICE), num = (v) => typeof v === "number" && Number.isFinite(v), star = '<svg viewBox="0 0 64 62" aria-hidden="true"><path d="m32 4 8 19 21 2-16 14 5 20-18-11-18 11 5-20L3 25l21-2z" fill="#e6b552" stroke="#17191f" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, go, title, solids, gifted, wake, cross, input }) {
+  for (const e of document.querySelectorAll(".st")) e.innerHTML = star; save.team ??= 0; let view = "", link = null, host = false, ready = false, n = 0, count = 0, shown = 0, sent = 0, filming = false, front = false, wait = 0, rand = false, mine = null, face = 0, timers = [], held = 0, sway = 0, told = 0;
   const pal = new Sled(scene), F = {}, v3 = new THREE.Vector3(), look = new THREE.Vector3(), v4 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(); pal.root.visible = false;
   const clean = () => { pal.reset(); pal.root.visible = false; Object.assign(F, { buf: [], off: null, s: 0, x: 0, y: 0, v: 0, air: false, score: 0, out: false, gone: false, end: null, since: 0, heard: 0, spit: 0 }); }; clean();
   const show = (v) => { view = v; if (v) document.body.dataset.duo = v; else delete document.body.dataset.duo; $("duo").inert = !["start", "wait", "find", "busy", "room"].includes(v); $("sum").inert = v !== "sum"; }, oops = (t = "") => ($("oops").textContent = t), tell = (t = "") => { $("tell").textContent = t; $("tell").classList.remove("in"); void $("tell").offsetWidth; $("tell").classList.toggle("in", !!t); };
@@ -29,16 +29,26 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
   function set() { if (!link?.live) return; sound.start(); ready = !ready; link.say({ t: "ready", on: ready }); sound.tick(); marks(); both(); }
   function both() { if (host && ready && F.ready) { const seed = (Math.random() * 1e9) | 0; link.say({ t: "go", seed, n: n + 1 }); start(seed, n + 1); } }
   function left(w) { link = null; ready = F.ready = false; if (view === "count" || view === "run") { if (!F.out) { F.gone = F.out = true; F.since = 0; pal.root.visible = false; } tell(w === "left" ? `${who()} left` : `Lost ${them()}`); } else if (view === "sum") marks(); else if (rand) find(); else { oops(w === "left" ? "Your friend left." : "The connection to your friend was lost."); show("start"); } }
-  function quit() { hush(); link?.close(); link = null; clean(); tell(); const was = view; show(""); filming = false; if (["count", "run", "sum"].includes(was)) title(); }
+  function quit() { held = sway = 0; hush(); link?.close(); link = null; clean(); tell(); const was = view; show(""); filming = false; if (["count", "run", "sum"].includes(was)) title(); }
   function heard(m) {
     if (m.t === "hi") { if (m.v !== VERSION) { link.close(); link = null; oops("One of you has an older version of the game. Reload the page on both sides."); return show("start"); } F.skin = SKINS.includes(m.skin) ? m.skin : "plank"; room(); sound.gift(); if (rand) { $("oops").textContent = "Found someone!"; later(() => link?.live && !ready && set(), 900); } }
     if (m.t === "ready") { F.ready = !!m.on; if (view === "room" || view === "sum") marks(); if (F.ready) sound.point(); both(); }
     if (m.t === "go" && !host && Number.isInteger(m.seed) && Number.isInteger(m.n) && (view === "room" || view === "sum")) start(m.seed, m.n);
+    if (m.t === "grab" && m.n === n && view === "run" && !mine && F.end && held <= 0) { held = HOLD; sway = 0; sound.tick(); }
+    if (m.t === "steer" && m.n === n && num(m.x) && held > 0 && !filming) sway = clamp(m.x, -1, 1);
+    if (m.t === "hop" && m.n === n && held > 0 && !filming && !mine) P.want = 0.2;
     if (m.t === "over" && m.n === n && ["at", "rot", "vel"].every((k) => Array.isArray(m[k]) && m[k].length === 3 && m[k].every((q) => num(q) && Math.abs(q) < 1e6)) && num(m.spin) && num(m.time) && num(m.score)) { F.end = m; F.last = clamp(Math.floor(m.score), 0, 99999); }
   }
 
   /* ---------- on the hill ---------- */
-  function start(seed, k) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = 0; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); begin(seed, front ? GAP - 12 : -12); F.s = front ? -12 : GAP - 12; F.y = ground(0, F.s); pal.root.position.set(0, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; count = 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
+  // Whoever is out can press 9 and steer along with the one still riding for five seconds. Both steer at once: what the two of them press is added up.
+  const driving = () => held > 0 && filming, grab = () => { if (held > 0 || !filming || view !== "run" || F.out || F.end || !link?.live) return false; held = HOLD; told = 0; link.say({ t: "grab", n }); sound.tick(); return true; };
+  function help(real) {
+    if (held > 0) { held -= real; if (view !== "run" || F.gone || (filming && (F.out || F.end)) || (mine && !filming)) held = 0; if (held <= 0) { held = sway = told = 0; if (mine) input.x = 0; } }
+    if (driving() && input.x !== told) { told = input.x; link?.say({ t: "steer", n, x: +told.toFixed(2) }); }
+    const c = Math.ceil(held), text = view !== "run" ? "" : held > 0 ? (filming ? `You're steering too! ${c}` : `${who()} is steering too! ${c}`) : filming && !F.out && !F.end && link?.live && !document.documentElement.dataset.touch ? `Press 9 to steer ${rand ? "them" : "your friend"}!` : ""; if ($("grip").textContent !== text) { $("grip").textContent = text; $("grip").hidden = !text; }
+  }
+  function start(seed, k) { hush(); n = k; clean(); ready = F.ready = false; filming = false; mine = null; wait = held = sway = told = 0; front = (k % 2 === 1) === host; pal.wear(F.skin || "plank"); begin(seed, front ? GAP - 12 : -12); F.s = front ? -12 : GAP - 12; F.y = ground(0, F.s); pal.root.position.set(0, F.y, -F.s); pal.root.rotation.set(-0.1, 0, 0); pal.root.visible = true; count = 3; shown = 4; $("mate-n").textContent = 0; tell(); show("count"); }
   function moved(m) { if (m[0] !== n || !Array.isArray(m) || m.length !== 12 || !m.every((q) => num(q) && Math.abs(q) < 1e6)) return; const now = performance.now() / 1000, d = now - m[1]; F.off = F.off === null || d < F.off ? d : F.off + (d - F.off) * 0.01; F.heard = now; const b = F.buf; if (b.length && m[1] <= b[b.length - 1][1]) return; b.push(m); if (b.length > 40) b.shift(); }
   // How much to hurry or hold back, so one rides ahead and the other a little behind, in sight of each other.
   function hurry() { if (view !== "run" || F.out || F.end || F.off === null || performance.now() / 1000 - F.heard > 1.5) return 1; const e = P.s - F.s - (front ? GAP : -GAP); return 1 - (e > 0 ? Math.min(0.26, e * 0.02) : Math.max(-0.16, e * 0.016)); }
@@ -58,7 +68,7 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
   }
   // Before the hill is drawn: where your friend is, the countdown, and what you send them.
   function move(real) {
-    if (view !== "run" && view !== "count" && view !== "sum") return; friend(real);
+    help(real);     if (view !== "run" && view !== "count" && view !== "sum") return; friend(real);
     if (view === "count") { count -= real / 0.8; const c = Math.ceil(count); if (c !== shown && c > 0) { shown = c; tell(String(c)); sound.tick(); } if (count <= 0) { show("run"); tell("Go!"); sound.point(); go(); } }
     if (view !== "run") return; if (!mine) { sent += real; if (sent > 0.045) { sent = 0; const m = me(); link?.send([n, +(performance.now() / 1000).toFixed(4), ...m.map((q) => +q.toFixed(3))]); } }
     else if (F.out && (wait += real) > (F.gone ? 0.8 : 0) && F.since > (filming && !F.gone ? 2 : 1.1) && mine.t > 1.5) sum();
@@ -89,5 +99,5 @@ export function together({ scene, cam, save, keep, calm, run, fx, P, me, begin, 
 
   $("duoopen").onclick = () => { oops(); show("start"); $("fast").focus(); }; $("fast").onclick = find; $("make").onclick = make; $("enter").onsubmit = (e) => { e.preventDefault(); $("code").blur(); join(); }; $("code").oninput = (e) => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5)); $("copy").onclick = async () => { const c = $("mine").textContent; let ok = true; try { await navigator.clipboard.writeText(c); } catch { ok = false; } $("copy").textContent = ok ? "Copied!" : `Write down ${c}`; setTimeout(() => ($("copy").textContent = "Copy code"), 1600); };
   $("set").onclick = set; $("more").onclick = () => { if (link || !rand) return set(); quit(); find(); }; $("duoshut").onclick = () => (view === "start" ? quit() : (hush(), link?.close(), (link = null), oops(), show("start"))); $("sumout").onclick = $("quit").onclick = quit; addEventListener("pagehide", () => link?.close()); show("");
-  return { move, film, tags, hurry, crashed, rear, quit, F, pal, get view() { return view; }, get link() { return link; }, get on() { return view !== ""; }, get panel() { return !["", "count", "run"].includes(view); }, get riding() { return ["count", "run", "sum"].includes(view); }, get filming() { return filming; }, get focus() { return filming ? F.s : P.s; }, get tail() { return view === "run" && !F.gone ? Math.max(Math.min(F.s, P.s), P.s - FAR) : filming ? F.s : P.s; }, escape: () => (view === "sum" ? 0 : $("duoshut").click()) };
+  return { grab, hop: () => driving() && link?.say({ t: "hop", n }), get driving() { return driving(); }, get sway() { return held > 0 && !filming ? sway : 0; }, get held() { return held; }, move, film, tags, hurry, crashed, rear, quit, F, pal, get view() { return view; }, get link() { return link; }, get on() { return view !== ""; }, get panel() { return !["", "count", "run"].includes(view); }, get riding() { return ["count", "run", "sum"].includes(view); }, get filming() { return filming; }, get focus() { return filming ? F.s : P.s; }, get tail() { return view === "run" && !F.gone ? Math.max(Math.min(F.s, P.s), P.s - FAR) : filming ? F.s : P.s; }, escape: () => (view === "sum" ? 0 : $("duoshut").click()) };
 }
