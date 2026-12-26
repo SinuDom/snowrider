@@ -1,5 +1,5 @@
 // The shop: gifts picked up on the hill buy other sleds.
-const $ = (id) => document.getElementById(id); export const PRICE = { plank: 0, ginger: 120, donut: 140, brick: 200, xmas: 800 }; const NAME = { plank: "Plank", ginger: "Gingerbread", donut: "Donut", brick: "Brick", xmas: "Christmas" }, GONE = { dancer: 100, frog: 160, bee: 180, rainbow: 220, puppy: 250, hamster: 300 };
+const $ = (id) => document.getElementById(id); export const PRICE = { plank: 0, ginger: 120, donut: 140, brick: 200, xmas: 5000 }; const NAME = { plank: "Plank", ginger: "Gingerbread", donut: "Donut", brick: "Brick", xmas: "Christmas" }, GONE = { dancer: 100, frog: 160, bee: 180, rainbow: 220, puppy: 250, hamster: 300 };
 export function shop({ save, keep, wear }) {
   for (const [k, name] of Object.entries(NAME)) $("sleds").insertAdjacentHTML("beforeend", `<div class="card"><img class="pic" data-src="${k}.webp" width="480" height="320" alt=""><h3>${name}</h3><button type="button" id="buy-${k}"></button></div>`);
   let open = false; save.spent ??= 0; save.owns ??= ["plank"]; save.skin ??= "plank"; for (const [k, paid] of Object.entries(GONE)) if (save.owns.includes(k)) { save.owns = save.owns.filter((o) => o !== k); save.spent = Math.max(0, save.spent - paid); if (save.skin === k) save.skin = "plank"; keep(); } // those sleds are gone: gifts back
