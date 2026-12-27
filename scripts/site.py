@@ -18,7 +18,7 @@ stamp = lambda f: hashlib.md5((game / f).read_bytes()).hexdigest()[:8]
 page = page.replace('src="game.js"', f'src="game.js?v={stamp("game.js")}"').replace('href="style.css"', f'href="style.css?v={stamp("style.css")}"'); (game / "index.html").write_text(page)
 home = (site / "index.html").read_text()
 # The helper that lets two players find each other goes next to the public folder, not in it.
-up = site.parent; (up / "netlify/lib").mkdir(parents=True, exist_ok=True); (up / "netlify/functions").mkdir(exist_ok=True); shutil.copy("netlify/lib/rooms.mjs", up / "netlify/lib/rooms.mjs"); shutil.copy("netlify/functions/sled-room.mjs", up / "netlify/functions/sled-room.mjs")
+up = site.parent; (up / "netlify/lib").mkdir(parents=True, exist_ok=True); (up / "netlify/functions").mkdir(exist_ok=True); shutil.copy("netlify/lib/rooms.mjs", up / "netlify/lib/rooms.mjs"); shutil.copy("netlify/functions/sled-room.mjs", up / "netlify/functions/sled-room.mjs"); shutil.copy("netlify/lib/daily.mjs", up / "netlify/lib/daily.mjs"); shutil.copy("netlify/functions/sled-daily.mjs", up / "netlify/functions/sled-daily.mjs")
 subprocess.run(["node_modules/.bin/esbuild", "node_modules/@netlify/blobs/dist/main.js", "--bundle", "--platform=node", "--format=esm", "--minify", f"--outfile={up}/netlify/lib/blobs.mjs", "--log-level=error", "--banner:js=import{createRequire}from'module';const require=createRequire(import.meta.url);"], check=True)
 (up / "netlify.toml").write_text('[build]\n  publish = "' + site.name + '"\n  command = ""\n\n[functions]\n  directory = "netlify/functions"\n  node_bundler = "esbuild"\n')
 i = home.find('id="sled-hill"')

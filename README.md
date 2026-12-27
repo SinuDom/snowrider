@@ -15,6 +15,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Shop:** gifts buy sleds: Gingerbread 120, Donut 140, Brick 200 and Christmas 5000. On the Christmas sled an animal rides along, a different one each run: one of 22, from penguin, fox and polar bear to panda, lion, elephant, giraffe, owl and hedgehog. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
 - **Back in:** riding together, whoever is out comes back when the other one has gone 15 stars further: at that spot, blinking, with a countdown from 2 to 0. It ends when both are out at the same time.
+- **Daily hill:** one hill a day, the same for everyone, new at midnight UTC, with a list of the ten best. Slide as often as you like, your best run counts. The list lives in `netlify/lib/daily.mjs` (Netlify Blobs): it keeps a random id, the name you chose and the score, and throws old days away. Scores faster than possible are refused, but it can't catch every cheat.
 - **Race:** choose Race under Play together. You start side by side in a narrower valley, and after red, yellow, green it is 2000 metres to the finish, with no presents and nothing left to luck. The track is made of parts in a new order each time: slaloms, gates, logs, rocks in the middle, a crack to jump, fences, a village street and five big curves, two of them more than half a circle. Each has an easy way past and a quicker one that takes skill, often over a strip with orange flags that makes you faster. A small map at the side shows the track and both riders. The cliffs don't break the sled here, they only slow it down. A mirror at the side shows the other one. Crash and you blink for 0.8 seconds, then ride on along the easy way, and for a moment nothing can hit you. Both ride to the same green light, so whoever crosses the line first wins.
 - **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. Quick match pairs two people who press it at about the same time, with no code. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
 - **P** pauses, **M** mutes. Gamepads work too.
@@ -27,11 +28,12 @@ npm test       # plays the build through its real controls
 npm run phone  # touch, turning, and rescue when a phone's graphics fail
 npm run duo    # two browsers play together
 node scripts/race.mjs map   # the race; also wild, short, duo, clock, finish and quick
+npm run daily  # the daily hill and its list
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed
 ```
 
-Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/race.js` the race · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
+Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/race.js` the race · `src/daily.js` the daily hill · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
 The look and handling follow Snow Rider 3D. All models and code here are original and nothing is taken from that game. The snow and wind under the sled are made in code; every other sound is a public-domain recording (`src/sfx`). Typeface: Open Sans (OFL).
 
