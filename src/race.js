@@ -1,64 +1,75 @@
-// The race: a narrower valley, two thousand metres to the finish, and every kind of obstacle on the way, in a new order each time. No presents.
-import { CELL, EDGE_OUT, STEP, WALL, curl, curve, middle, ground, ledgeWay, pace, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
+// The race: a track, not a scatter. A narrower valley, two thousand metres, five big bends, and between them one thing at a time to deal with, seen from far away and with open snow after it. Each has an easy way past and a quicker one that takes skill. Beside them the snow is full of trees, rocks and snowmen, but never on either of those two ways. Nothing moves and nothing is left to luck.
+import { CELL, STEP, WALL, curl, curve, middle, ground, pace, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
 import { CLEAR } from "./start.js";
-import { REACH } from "./run.js";
-import { clamp, smooth } from "./util.js";
-export const FINISH = 2000, NARROW = 14, BLINK = 0.8, RUSH = 1.5; // metres, half the width of the valley, how many seconds you blink after a crash, and how long a speed strip lasts
-const fit = (m) => Math.round(m / CELL) * CELL, KINDS = ["snowmen", "forest", "stumps", "pillars", "village", "balls", "floes", "bridge", "snowmen", "forest", "stumps", "pillars", "village", "floes", "bridge"], HOME = 22;
-// What comes in which order, how long each part is and how far it turns. It always adds up to the same distance. Five parts are big bends, two of them more than half a circle; four more turn a little.
-const BIG = ["snowmen", "forest", "stumps"], LONG = { pillars: 87.5, village: 82.5, balls: 75 }, HALF = Math.PI;
+import { clamp, lerp, smooth } from "./util.js";
+export const FINISH = 2000, NARROW = 16, BLINK = 0.8, GHOST = 1.8, RUSH = 1.8; // metres, half the width of the valley, how many seconds you blink on the spot after a crash, how long nothing can hit you after that, and how long a strip makes you faster
+// What there is, and how long each is. The first thing in the way comes about 34 metres in, and behind the last one there is room.
+//   slalom: three walls of trees from alternate sides; the tighter you pass their ends, the shorter your way
+//   gate: a wide way through, or a narrow one with a strip behind it
+//   logs: go round them, or jump them and come down in front of a strip
+//   island: rocks in the middle; one side is the shorter
+//   crack: jump it   fences: jump them, or smash through and lose speed   village: a street between houses
+const LONG = { slalom: 162.5, gate: 80, logs: 95, island: 62.5, crack: 95, fences: 52.5, village: 95 }, ALL = ["slalom", "slalom", "gate", "gate", "gate", "gate", "logs", "logs", "island", "island", "crack", "fences", "fences", "village"]; // with the bends, that is 1985 metres down
+const BENDS = [[115, 0.55, 0.66], [125, 0.7, 0.8], [125, 0.7, 0.8], [140, 1.03, 1.1], [140, 1.02, 1.08]];
 const mixed = (l, R) => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
 export function plan(run) {
-  const R = run.R, long = (q, s) => (q.kind === "floes" ? run.leaps(s, 0, 2).L : q.kind === "bridge" ? fit(74.5 + REACH * pace(s + 78)) : q.L); /* gaps and bridges are as long as your speed there makes them, and one part takes up what is left over */ let best = null;
-  for (let n = 0; n < 400; n++) { // two legs of the valley must never run into each other, nor two parts of a kind come one after the other
-    const kinds = mixed(KINDS, R); if (kinds.some((k, i) => k === kinds[i + 1])) continue; const turns = mixed([[115, 0.55, 0.66], [125, 0.7, 0.8], [125, 0.7, 0.8], [140, 1.03, 1.1], [140, 1.02, 1.08], null], R), list = kinds.map((kind) => { const k = R.chance(0.5) ? 1 : -1, big = BIG.includes(kind) ? turns.pop() : undefined; return { kind, L: big ? big[0] : LONG[kind] ?? 150, rest: big === null, turn: k * HALF * (big ? R.range(big[1], big[2]) : big === null ? R.range(0.25, 0.4) : ["village", "balls"].includes(kind) ? R.range(0.16, 0.26) : 0), big: !!big }; }), spare = list.find((q) => q.rest);
-    for (let i = 0; i < 4; i++) { let s = CLEAR; for (const q of list) { q.a = s; q.L = long(q, s); q.b = s += q.L; } spare.L = Math.max(90, spare.L + (i < 3 ? fit(FINISH - 12 - s) : 0)); }
-    curve(list); const at = [], far = Math.ceil(120 / STEP); for (let s = -40; s < FINISH + 240; s += STEP) at.push(middle(s)); let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + far; j < at.length; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])); if (!best || near > best.near) best = { near, list }; if (near > 62) break;
-  } if (best.near <= 62) curve(best.list); return best.list;
+  const R = run.R; let best = null; for (let n = 0; n < 4000; n++) { // two legs of the valley must never run into each other
+    const kinds = mixed(ALL, R); if (kinds.some((k, i) => k === kinds[i + 1])) continue;
+    const after = new Set(mixed(kinds.slice(1).map((_, i) => i), R).slice(0, 5)), bends = mixed(BENDS, R), list = []; for (const [i, kind] of kinds.entries()) { list.push({ kind, L: LONG[kind], turn: 0, k: R.chance(0.5) ? 1 : -1 }); if (after.has(i)) { const [L, lo, hi] = bends.pop(), k = R.chance(0.5) ? 1 : -1; list.push({ kind: "bend", L, turn: k * Math.PI * R.range(lo, hi), k, big: true }); } } let s = CLEAR; for (const q of list) { q.a = s; q.b = s += q.L; }
+    curve(list); const at = [], far = Math.ceil(120 / (2 * STEP)); for (let s = -40; s < FINISH + 240; s += 2 * STEP) at.push(middle(s)); let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + far; j < at.length; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])); if (!best || near > best.near) best = { near, list }; if (near > 64) break;
+  } if (best.near <= 64) curve(best.list); return best.list;
 }
-// The clear way all the way down, worked out beforehand. In the big bends it keeps to the outside: the long way round, but the easy one. On the inside is the short way, with a lot in the way and strips that make you faster.
-const OUT = 6.6;
+// Two lines down the track, worked out beforehand: the easy one, where you always come through, and the quick one over the strips.
+const WALLS = [30, 80, 130], END = 0, NARROWEST = 7.6, HALF = 4, WIDEST = 8;
 export function route(run) {
-  const R = run.R, fix = [], line = [{ s: -40, x: 0 }, { s: CLEAR + 4, x: 0 }]; for (const [i, q] of run.plan.entries()) { const from = run.plan[i - 1]?.big ? q.a : q.a - 6; if (q.big) { const side = Math.sign(q.turn), a = q.a + 21, b = q.b - 20; fix.push([q.a - 3, q.a, 0], [a, b, -side * OUT], [q.b - 1, q.b, 0]); run.forks.push({ a: q.a, b: q.b, side, ph: R() * 6.28 }); } if (q.kind === "floes") fix.push([from, q.b + (run.plan[i + 1]?.big ? -6 : 34)]); if (q.kind === "pillars") fix.push([from, q.b - 6]); if (q.kind === "village") fix.push([q.b - 26, q.b - 6]); }
-  let s = CLEAR + 4, x = 0; const m = WALL - 5.5; while (s < FINISH + 260) { const now = fix.find((f) => s >= f[0] - 0.1 && s < f[1] - 0.1); if (now) { s = now[1]; line.push({ s, x }); continue; } const next = fix.filter((f) => f[0] > s).sort((p, q) => p[0] - q[0])[0], goal = fix.filter((f) => f[2] !== undefined && f[0] > s).sort((p, q) => p[0] - q[0])[0]; let d = R.range(22, 32); if (next && s + d > next[0] - 12) d = next[0] - s; s += d; x = clamp(x + R.range(-1, 1) * d * 0.28, -m, m); if (goal) { const free = goal === next ? goal[0] - s : Math.max(0, goal[0] - s - (next[1] - next[0])), far = Math.max(0, free) * 0.3; x = clamp(x, goal[2] - far, goal[2] + far); } line.push({ s, x }); }
-  run.line = line.filter((p, i) => !i || p.s > line[i - 1].s + 0.01);
+  const easy = [{ s: -40, x: 0 }, { s: CLEAR + 4, x: 0 }], quick = [...easy], at = (l, s, x, hold = 4) => l.push({ s: s - hold, x }, { s: s + hold, x });
+  for (const q of run.plan) { const { a, b, k, kind } = q, both = (s, x, hold) => { at(easy, s, x, hold); at(quick, s, x, hold); };
+    if (kind === "slalom") WALLS.forEach((d, i) => { const e = i % 2 ? k : -k; at(easy, a + d, e * (END + 5.5), 9); at(quick, a + d, e * (END + 3.8), 8); });
+    if (kind === "gate") { at(easy, a + 34, k * WIDEST); at(quick, a + 34, -k * NARROWEST, 6); quick.push({ s: a + 56, x: -k * NARROWEST }); }
+    if (kind === "logs") { at(easy, a + 34, k * 11.5, 5); at(quick, a + 34, -k * 3); quick.push({ s: a + 82, x: -k * 3 }); }
+    if (kind === "island") both(a + 34, k * 8, 6); if (kind === "crack") both(a + 44, 0, 20); if (kind === "fences") both(a + 30, 0); if (kind === "village") { both(a + 54, 0, 28); }
+    if (kind === "bend") { at(easy, (a + b) / 2, k * 2, 15); quick.push({ s: a + 30, x: k * 8 }, { s: b - 26, x: k * 8.5 }); }
+  } for (const l of [easy, quick]) l.push({ s: FINISH, x: 0 }, { s: FINISH + 400, x: 0 }); run.line = easy; run.quick = quick;
 }
-// The short way through a bend, or null.
-export function risky(run, s) { const f = run.forks.find((f) => s > f.a - 5 && s < f.b + 4); if (!f) return null; const k = smooth(f.a - 5, f.a + 24, s) * (1 - smooth(f.b - 20, f.b + 4, s)), x = f.side * (7 + 1.9 * Math.sin(f.ph + s * 0.115)), c = run.clear(s); return c + (x - c) * k; }
+export function risky(run, s) { const l = run.quick; if (!run.race || !l) return null; let i = l.length - 2; while (i > 0 && l[i].s > s) i--; return lerp(l[i].x, l[i + 1].x, smooth(l[i].s, l[i + 1].s, s)); }
 export function section(run) {
-  const R = run.R, next = run.plan.shift(), kind = next?.kind || "home", a = run.end, prev = sections[sections.length - 1], ice = kind === "floes" && run.leaps(a, 0, 2), L = ice ? ice.L : next?.L || 120, b = a + L, fork = next?.big && run.forks.find((f) => f.a === next.a), plain = ["snowmen", "forest", "stumps"].includes(kind), drop = plain && !fork && R.chance(0.6) ? R.range(1.6, 3.2) : 0, q = { kind, a, b, y: profile(a, prev), drop, at: 3, run: Math.max(8, drop * 5), stops: [] }, s0 = a + 9, clear = (s) => run.clear(s), row = (s, gap = 0) => { for (let x = 3 * Math.ceil((2.5 - WALL) / 3); x <= WALL - 2.5; x += 3) if (Math.abs(x - clear(s)) >= gap) run.bar("fence", x, s, 1.55, 1.05); };
-  sections.push(q); run.lanes = run.lanes.filter((l) => l.b > a);
-  const beside = (s, near, far, r) => { const c = clear(s), l = [-1, 1].map((k) => c + k * R.range(near, far)).filter((x) => Math.abs(x) < wallAt(s, Math.sign(x)) - r); return l.length ? R.pick(l) : null; }, log = (s) => { const x = beside(s, 4.6, 6.4, 2.6); if (x !== null && !run.solid.some((o) => Math.abs(o.s - s) < 5 && Math.abs(o.x - x) < 5)) run.bar("fallen", x, s, 2.3, 1.05); };
-  if (fork) { // a row of rocks down the middle, the short way kept open, and three strips on it
-    const { side, a, b } = fork; run.lanes.push({ x: 0, a: a - 6, b: a + 20, room: 3.6 }, { x: 0, a: b - 14, b: b + 8, room: 3.6 }); for (let s = a - 4; s < b + 4; s += 2.5) run.lanes.push({ x: risky(run, s), a: s - 1.6, b: s + 1.6, room: 2.1 }); for (let s = a + 25; s < b - 21; s += R.range(5.4, 6.6)) run.put(R.pick(["rockB", "rockB", "pineB"]), R.range(-0.5, 0.5) - side * 0.2, s, { k: R.range(0.8, 0.95) });
-    for (const s of [a + 28, (a + b) / 2 + 2, b - 27]) run.pads.push({ x: risky(run, s), s, k: (risky(run, s + 2) - risky(run, s - 2)) / 4, on: true }); run.field(kind === "snowmen" ? ["manA", "manB", "manC"] : kind === "forest" ? ["pineA", "bareA", "bareB"] : ["stumpA", "stumpB", "bareB"], a + 22, b - 14, 5, { room: 1.4, lo: 0.7, hi: 0.95, only: (x) => x * side > 2.5 });
-  }
-  if (kind === "snowmen") { run.field(["manA", "manB", "manA", "manB", "manC", "rockA", "rockB"], s0, b, 4.3, { room: 1.9, lo: 0.8, hi: 1.25 }); }
-  if (kind === "forest") { run.field(["pineA", "pineB", "pineC", "pineA", "bareA", "bareB"], s0, b, 4.8, { room: 1.9, lo: 0.8, hi: 1.2 }); run.field(["stumpA", "rockA", "barrel"], s0, b, 10, { room: 1.9, lo: 0.65, hi: 0.95 }); }
-  if (kind === "stumps") { run.field(["bareA", "bareB", "pineA"], s0, b, 9, { room: 1.9 }); run.field(["stumpA", "stumpB"], s0, b, 5, { room: 1.9, lo: 0.62, hi: 0.95 }); }
-  if (kind === "pillars") { run.ledges(s0 + R.range(24, 30), 3, WALL - 5); run.field(["pillar", "pillarB", "pillar", "rockB"], s0 + 3, b, 6, { lo: 0.7, hi: 0.95, room: 2.1, tilt: 0.03 }); }
-  if (kind === "balls") { for (let i = 0; i < 4; i++) { const s = s0 + 4 + (i * (L - 16)) / 4, side = i % 2 ? 1 : -1; for (const k of [-1, 1]) run.put("frame", k * (WALL - 2.6), s, { ry: Math.PI / 2, rx: 0 }); run.balls.push({ s, side, t: -R.range(0, 1.4), list: [], every: 3.2 }); } run.field(["rockA", "rockB", "pineC", "bareB", "manA"], s0, b, 6.6, { room: 2.2 }); }
-  if (kind === "village") {
-    for (let i = 0; i < 5; i++) { const s = s0 + 6 + i * 15, x = beside(s, 5.4, 9, 3); if (x === null || [-5, 5].some((d) => Math.abs(x - clear(s + d)) < 4.9)) continue; run.put("hut", x, s, { ry: 0, k: 0.85 }); run.lanes.push({ x, a: s - 9, b: s + 9, room: 1.6 }); }
-    { const s = s0 + 13, x = beside(s, 4, 6, 1.6); if (x !== null && !run.solid.some((o) => Math.hypot(o.x - x, o.s - s) < o.r + 1.6)) { const f = run.put("fire", x, s); run.fires.push(run.props.add("flames", f.x, f.y, s)); } } log(s0 + 43); row(s0 + 58, 5); row(b - 6); run.field(["pineB", "pineA", "bareA", "barrel", "stumpA", "rockA", "manB"], s0, b - 10, 5.4, { room: 1.9 });
-  }
-  if (ice) { q.drop = 0; q.void = [ice.v0, ice.v1]; q.floes = run.plates(ice, 0); for (const k of [-1, 1]) for (const e of [4.4, 8.8]) { const x = clear(ice.v0 - 7) + k * e; if (Math.abs(x) < WALL - 2) run.put("warning", x, ice.v0 - 7 + R.range(-1, 1), { ry: R.range(-0.18, 0.18) }); } row(ice.fence); }
-  if (kind === "bridge") { const s = a + 38, m = WALL - 5; let x = null, best = 0; for (let i = 0; i < 40; i++) { const t = R.range(-m, m), d = Math.min(...[-12, -6, 0, 6, 12].map((d) => Math.abs(t - clear(s + d)))); if (d > best) { best = d; x = t; } } if (best > 4.4) run.double(x, s); run.bridge(q, s + 3.24 * pace(s + 40), x); for (const g of q.span.gates) for (let d = -30; d < -6; d += 3) run.lanes.push({ x: g.x + g.k * d, a: q.span.s + d - 2, b: q.span.s + d + 2, room: 1.7 }); /* the run-up to each tunnel, which may be at an angle */ run.field(["manA", "rockA", "stumpA", "pineB", "bareA", "barrel"], s0, b, 6, { room: 1.9 }); }
+  const R = run.R, next = run.plan.shift(), kind = next?.kind || "home", k = next?.k || 1, a = run.end, L = next?.L || 120, b = a + L, prev = sections[sections.length - 1], q = { kind, a, b, y: profile(a, prev), drop: 0, at: 3, run: 8, stops: [] }; sections.push(q);
+  // A wall from x0 to x1, with no way between its parts.
+  const wall = (s, x0, x1, kinds, step = 2.5) => { const n = Math.max(1, Math.round(Math.abs(x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), e = R.pick(kinds); if (Math.abs(x) > WALL + 0.5) continue; run.put(e, x, s + (i % 2 ? 0.5 : -0.5), { k: R.range(0.95, 1.08), ...(e.startsWith("man") ? { ry: R.range(-0.5, 0.5) } : {}) }); } }, strip = (x, s) => run.pads.push({ x, s, k: 0, on: true }), look = R.pick([["pineA", "pineB"], ["manA", "manB", "manC"], ["pineA", "bareA", "bareB"]]);
+  if (kind === "slalom") WALLS.forEach((d, i) => { const e = i % 2 ? k : -k; wall(a + d, -e * WALL, e * END, look); });
+  if (kind === "gate") { const s = a + 34; wall(s, -k * WALL, -k * (NARROWEST + HALF), ["pillar"], 3.3); wall(s, -k * (NARROWEST - HALF), k * (WIDEST - 5.4), look); wall(s, k * WALL, k * (WIDEST + 5.4), look); strip(-k * NARROWEST, s + 17); }
+  if (kind === "logs") { const s = a + 34; for (let i = 0; i < 5; i++) run.bar("fallen", -k * (WALL - 2.2 - i * 4.75), s, 2.36, 1.05, { hop: true }); strip(-k * 3, s + 46); }
+  if (kind === "island") { const s = a + 34; run.put("pillar", -k * 1.5, s, { k: 1 }); run.put("rockB", -k * 4.6, s - 1, { k: 0.95 }); run.put("rockB", k * 1.6, s - 1.4, { k: 0.95 }); }
+  if (kind === "crack") { q.void = [a + 35, a + 50]; q.floes = []; for (const e of [-1, 1]) for (const x of [WALL - 1.6, WALL - 4.4]) run.put("warning", e * x, a + 29, { ry: e * -0.15 }); }
+  if (kind === "fences") for (let i = 0, n = Math.round((2 * WALL) / 3.1); i < n; i++) run.bar("fence", -WALL + 1.55 + (i * (2 * WALL - 3.1)) / (n - 1), a + 30, 1.55, 1.05, { hop: true });
+  if (kind === "village") for (const [i, d] of [30, 47, 64, 81].entries()) for (const e of [-1, 1]) run.put("hut", e * (i % 2 ? 10.2 : 9.4), a + d + e * 2, { ry: 0, k: 0.85 });
+  if (kind === "bend") strip(k * 8.5, b - 30);
+  if (next) dress(run, a + 3, b - 2, q, kind);
   for (const g of run.gifts) run.props.drop(g); run.gifts = []; // a race has no presents
-  for (const k of [-1, 1]) for (let s = a; s < b; s += R.range(3.5, 7)) { const e = R.range(2.6, EDGE_OUT + 1), x = k * (wallAt(s, k) + e); if (curl(s) * x < 0.7) run.props.add(R.pick(["pineA", "pineB", "pineC", "bareA", "manA"]), x, shelf(x, s) - 0.2, s, { ry: R() * 6, k: R.range(0.75, 1.1) }); } // only to look at
+  for (const k of [-1, 1]) for (let s = a; s < b; s += R.range(3.5, 7)) { const e = R.range(2.6, 11.5), x = k * (wallAt(s, k) + e); if (curl(s) * x < 0.7) run.props.add(R.pick(["pineA", "pineB", "pineC", "bareA", "manA"]), x, shelf(x, s) - 0.2, s, { ry: R() * 6, k: R.range(0.75, 1.1) }); } // only to look at
   run.n++; run.end = b;
 }
-// Where you go on after a crash: as near as possible to where you hit, with nothing right in front of you.
+// What stands beside the way: as much as fits without touching the easy line, the quick one, the room to land behind a jump, or the ends of a wall.
+const NEAR = { trees: ["pineA", "pineB", "pineC", "bareA", "bareB", "stumpA"], men: ["manA", "manB", "manC", "rockA", "pineB"], rocks: ["rockA", "rockB", "stumpA", "stumpB", "bareB", "barrel"] };
+function dress(run, a, b, q, kind) {
+  const R = run.R, set = NEAR[R.pick(["trees", "trees", "men", "rocks"])], mine = [], rows = run.solid.filter((o) => o.s > a - 25 && o.s < b + 5), free = (x, s, r) => [-9, -5, 0, 5].every((d) => Math.abs(x - run.clear(s + d)) > r + (kind === "bend" ? 4.4 : 3.8) && Math.abs(x - risky(run, s + d)) > r + 3.2);
+  for (let i = 0; i < (b - a) * 7; i++) { const s = R.range(a, b), x = R.range(-1, 1) * (WALL - 1.2), e = R.pick(set), k = R.range(0.75, 1.1), r = 0.9 * k; if (!free(x, s, r) || (q.void && s > q.void[0] - 26 && s < q.void[1] + 30 && Math.abs(x) < 11) || (q.void && s > q.void[0] - 3 && s < q.void[1] + 3) || rows.some((o) => (o.half ? Math.abs(o.s - s) < 7 : Math.hypot(o.x - x, o.s - s) < o.r + 5)) || (kind === "fences" && s > a + 24 && s < a + 48 && Math.abs(x) < 9) || mine.some((m) => Math.hypot(m[0] - x, (m[1] - s) * 0.75) < 8)) continue; mine.push([x, s]); run.put(e, x, s, { k, ...(e.startsWith("man") ? { ry: R.range(-1, 1) } : {}) }); }
+}
+// Where you go on after a crash. In a race: on the easy line, facing along it, on the far side of a crack if you fell in, and well before it if you never got there. Otherwise as near as possible to where you hit, with nothing right in front of you.
 export function spot(run, x, s) {
+  if (run.race) { const { void: v } = sectionAt(s), at = !v || s < v[0] - 34 || s > v[1] + 3 ? s : s > v[0] - 1 ? v[1] + 3 : v[0] - 34; /* room to get going before you have to jump */ return { x: run.clear(at), s: at, yaw: Math.atan((run.clear(at + 3) - run.clear(at - 3)) / 6) }; }
   const b = run.solid.find((o) => o.span && s > o.s - o.deck.b - 13 && s < o.s + o.deck.b + 2); if (b) { const at = b.s - b.deck.b - 13, X = (g, d) => g.x + g.k * d, open = (g) => [-22, -18, -14, -9].every((d) => Math.abs(X(g, d)) < wallAt(b.s + d, Math.sign(X(g, d))) - 1.6) && !run.solid.some((o) => o !== b && o.kind !== "fence" && !o.low && o.s > at - 2.5 && o.s < b.s && Math.abs(o.x - X(g, o.s - b.s)) < (o.half || o.r) + 0.9), near = (g) => Math.abs(g.x - x), g = [...b.gates].sort((p, q) => near(p) - near(q)).find(open) || [...b.gates].sort((p, q) => Math.abs(p.x - run.clear(b.s)) - Math.abs(q.x - run.clear(b.s)))[0]; return { x: g.x + g.k * (at - b.s), s: at, yaw: Math.atan(g.k) }; }
   let at = s - 1.5, from = x, long = [26, 19, 13]; const side = (x) => wallAt(at, Math.sign(x)) - 1.7, free = (x, L) => Math.abs(x) < side(x) && [4, 8, 12].every((d) => ground(x, at + d) !== null) && [0, L / 2, L].every((d) => Math.abs(x) < wallAt(at + d, Math.sign(x)) - 1.2) && !run.solid.some((o) => o.kind !== "fence" && !o.span && o.s + (o.deck?.b || o.r || 0.6) > at - 1.6 && o.s - (o.deck?.b || o.r || 0.6) < at + L && Math.abs(o.x - x) < (o.half || o.deck?.a || o.r) + 1);
   const q = sectionAt(s); if (q.void && s > q.void[0] - 20 && s < q.void[1] + 1.5) { const f = q.floes.filter((f) => f.main && f.s - f.long + 1.2 < s).at(-1); if (f) return { x: f.x, s: f.s - f.long + 1.3 }; from = q.floes.find((f) => f.main).x; at = Math.min(at, q.void[0] - 22); long = [19, 13]; } // before a gap, with room to jump
-  const fork = run.race && run.forks.find((f) => s > f.a + 20 && s < f.b - 16), here = (t) => !fork || Math.sign(t) === Math.sign(x) || Math.abs(x) < 0.5; /* on the side of the bend you had chosen */
-  if (run.race) for (const L of [19, 13, 9]) for (let d = 0; d < 6; d += 0.4) for (const k of [-1, 1]) { const t = clamp(from, 2 - WALL, WALL - 2) + k * d; if (here(t) && free(t, L)) return { x: t, s: at }; }
   for (const L of long) for (let d = 0; d < 2 * WALL; d += 0.4) for (const k of [-1, 1]) { const t = clamp(from, -WALL + 2, WALL - 2) + k * d; if (free(t, L)) return { x: t, s: at }; } return { x: run.clear(at), s: at };
 }
-// A strip that makes you faster: three arrows on the snow.
-export function pad(t, q) { const v = (x, d) => [q.x + x + q.k * d, snow(q.x + x + q.k * d, q.s + d) + 0.09, -(q.s + d)]; for (let i = 0; i < 3; i++) for (const e of [-1, 1]) { const d = -3.4 + i * 2.3, a = v(0, d + 1.5), b = v(e * 1.5, d), c = v(e * 1.5, d + 1.15), f = v(0, d + 2.65); e < 0 ? t.quad(b, a, f, c, i % 2 ? "#ffc93c" : "#ff9d1e") : t.quad(a, b, c, f, i % 2 ? "#ffc93c" : "#ff9d1e"); } }
+// A little flag on a pole. Nothing you can hit.
+function flag(t, x, s, hue, side = 1, h = 2.1) { const y = snow(x, s) - 0.2, v = (dx, dy, dz) => [x + dx, y + dy, -s + dz], r = 0.06; for (const [a, b, c, d] of [[-r, r, r, r], [r, r, r, -r], [r, -r, -r, -r], [-r, -r, -r, r]]) t.quad(v(a, 0, b), v(c, 0, d), v(c, h, d), v(a, h, b), "#7d5247"); const A = v(side * r, h, 0), B = v(side * r, h - 0.85, 0), C = v(side * 1.15, h - 0.42, 0); t.tri(A, B, C, hue); t.tri(A, C, B, hue); }
+// Red flags along the edge of a crack.
+export const rail = (t, s) => { for (let x = -12; x <= 12; x += 4) flag(t, x, s - 0.8, "#e8453c", x < 0 ? -1 : 1, 1.7); };
+// A strip that makes you faster: a row of broad arrows on the snow, wide enough to aim for from far away.
+export const PAD = [2.9, 5.5]; // half its width, half its length
+export function pad(t, q) { const v = (x, d) => [q.x + x + q.k * d, snow(q.x + x + q.k * d, q.s + d) + 0.1, -(q.s + d)]; for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const d = -PAD[1] + i * 2.6, a = v(0, d + 2), b = v(e * PAD[0], d), c = v(e * PAD[0], d + 1.5), f = v(0, d + 3.5), hue = i % 2 ? "#ffc93c" : "#ff9d1e"; e < 0 ? t.quad(b, a, f, c, hue) : t.quad(a, b, c, f, hue); } for (const e of [-1, 1]) for (const d of [-PAD[1], PAD[1] - 0.6]) flag(t, q.x + e * (PAD[0] + 0.5), q.s + d, "#ff9d1e", e, 2.4); }
 // A chequered line across the snow, and at the finish an arch over it.
 export function line(t, s, arch) {
   const w = (k) => wallAt(s, k) - 0.4, up = (x, z) => [x, snow(x, z) + 0.07, -z], N = Math.round(WALL * 2), X = (i) => -w(-1) + ((w(1) + w(-1)) * i) / N, W = "#ffffff", B = "#22252f"; for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) t.quad(up(X(i), s + j), up(X(i + 1), s + j), up(X(i + 1), s + j + 1), up(X(i), s + j + 1), (i + j) % 2 ? W : B);
