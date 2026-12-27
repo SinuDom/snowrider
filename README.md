@@ -4,7 +4,6 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 
 - **Steer:** ← → or A D. The nose stays where you point it. On a phone, hold the left or right side.
 - **Jump:** ↑, W or Space. On a phone, press both sides at once.
-- **Come down:** press ↓ or S once in the air and you drop to the snow, much faster than the jump took you up.
 - **Steering:** the sled only turns, it never sidesteps. The turn builds up and swings on after you let go, steering back undoes it quickly, the view trails behind and leans into it.
 - **The start:** every run tips over the edge and slides down the drop up to normal riding speed (`src/start.js`).
 - **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a ridge of rock blocks the valley behind one: smash through the fence into a tunnel, or land on top for the presents. Tests: `scripts/rocks.mjs`.
