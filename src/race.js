@@ -1,7 +1,7 @@
 // The race: a track, not a scatter. A narrower valley, two thousand metres, five big bends, and between them one thing at a time to deal with, seen from far away and with open snow after it. Each has an easy way past and a quicker one that takes skill. Beside them the snow is full of trees, rocks and snowmen, but never on either of those two ways. Nothing moves and nothing is left to luck.
 import { CELL, STEP, WALL, curl, curve, middle, ground, pace, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
 import { CLEAR } from "./start.js";
-import { clamp, lerp, smooth } from "./util.js";
+import { clamp, lerp, rng, smooth } from "./util.js";
 export const FINISH = 2000, NARROW = 16, BLINK = 0.8, GHOST = 1.8, RUSH = 1.8; // metres, half the width of the valley, how many seconds you blink on the spot after a crash, how long nothing can hit you after that, and how long a strip makes you faster
 // What there is, and how long each is. The first thing in the way comes about 34 metres in, and behind the last one there is room.
 //   slalom: three walls of trees from alternate sides; the tighter you pass their ends, the shorter your way
@@ -19,6 +19,8 @@ export function plan(run) {
     curve(list); const at = [], far = Math.ceil(120 / (2 * STEP)); for (let s = -40; s < FINISH + 240; s += 2 * STEP) at.push(middle(s)); let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + far; j < at.length; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])); if (!best || near > best.near) best = { near, list }; if (near > 64) break;
   } if (best.near <= 64) curve(best.list); return best.list;
 }
+// Looks at the course of another track for a moment, from the start screen.
+export function layout(seed, look) { plan({ R: rng(seed) }); look(); curve(null); }
 // Two lines down the track, worked out beforehand: the easy one, where you always come through, and the quick one over the strips.
 const WALLS = [30, 80, 130], END = 0, NARROWEST = 7.6, HALF = 4, WIDEST = 8;
 export function route(run) {

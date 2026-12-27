@@ -12,10 +12,10 @@ export function dailyHill({ save, keep, play }) {
   }
   function when() { const min = Math.max(1, Math.ceil((DAY - (now() % DAY)) / 60000)), h = Math.floor(min / 60); $("daywhen").textContent = `${new Date(now()).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}. New hill in ${h ? h + " h " : ""}${min % 60} min.`; }
   async function load() { const my = ++turn; when(); if (!$("dayl").children.length) $("daysay").textContent = "Getting the list…"; try { const m = await ask({ do: "list" }); if (my === turn && open) { when(); fill(m); } } catch { if (my === turn) $("daysay").textContent = "The list can't be reached right now. You can still slide."; } }
-  function show(v) { open = v; document.body.toggleAttribute("data-daily", v); $("daily").inert = !v; if (v) { $("dayname").value = save.name ??= invent(); $("dayoops").textContent = ""; keep(); load(); $("daygo").focus(); } else { turn++; document.activeElement?.blur(); } }
-  let busy = false; async function start() {
-    if (busy) return; const name = $("dayname").value.trim(), no = () => { $("dayoops").textContent = "Please pick another name, 2 to 16 letters or numbers."; $("dayname").focus(); }; if (name.length < 2) return no(); busy = true;
-    if (name !== save.named) try { save.named = save.name = (await ask({ do: "name", name })).name; keep(); } catch (e) { if (e.status === 422) { busy = false; return no(); } save.name = name; } /* no connection: slide anyway */
+  function show(v) { open = v; document.body.toggleAttribute("data-daily", v); $("daily").inert = !v; if (v) { if (!save.name) save.name = made = invent(); $("dayname").value = save.name; $("dayoops").textContent = ""; keep(); load(); $("daygo").focus(); } else { turn++; document.activeElement?.blur(); } }
+  let busy = false, made = ""; async function start() {
+    if (busy) return; const name = $("dayname").value.trim(), no = (t = "Please pick another name, 2 to 16 letters or numbers.") => { $("dayoops").textContent = t; $("dayname").focus(); }; if (name.length < 2) return no(); busy = true;
+    if (name !== save.held) for (let i = 0, n = name; i < 6; i++) try { save.name = save.held = (await ask({ do: "name", name: n, old: save.held })).name; keep(); break; } catch (e) { if (e.status === 422) { busy = false; return no(); } if (e.status === 409) { if (name === made) { n = invent(); continue; } busy = false; return no("Someone already has that name. Pick another one."); } save.name = name; break; } /* no connection: slide anyway */
     busy = false; if (!open) return; show(false); on = today(); play();
   }
   // A run on today's hill begins.
@@ -23,7 +23,7 @@ export function dailyHill({ save, keep, play }) {
   // It is over: put it on the list. Only your best run of the day counts there.
   async function done(stars, m) {
     const day = on, had = best(), t = ticket; ticket = null; if (stars > had || save.day?.day !== day) { save.day = { day, best: stars }; keep(); } const my = ++turn, put = (s) => my === turn && on && (rank.textContent = s); put("Daily hill"); const pass = (await t)?.ticket;
-    if (pass) for (let i = 0; i < 4; i++) { try { const l = await ask({ do: "post", ticket: pass, stars, m: Math.floor(m), name: save.name }); return put(l.me ? `Daily hill: you're ${nth(l.me.place)} of ${l.n}${l.me.place === 1 && l.n > 1 ? "!" : ""}` : "Daily hill"); } catch (e) { if (e.status && e.status < 500 && e.status !== 429) break; await nap(1500 * (i + 1)); } }
+    if (pass) for (let i = 0; i < 4; i++) { try { const l = await ask({ do: "post", ticket: pass, stars, m: Math.floor(m), name: save.name }); if (l.me && l.me.name !== save.name) { save.name = save.held = l.me.name; keep(); } return put(l.me ? `Daily hill: you're ${nth(l.me.place)} of ${l.n}${l.me.place === 1 && l.n > 1 ? "!" : ""}` : "Daily hill"); } catch (e) { if (e.status && e.status < 500 && e.status !== 429) break; await nap(1500 * (i + 1)); } }
     put("Daily hill: the list can't be reached");
   }
   $("dailyopen").onclick = () => show(true); $("dayshut").onclick = () => show(false); $("dayform").onsubmit = (e) => { e.preventDefault(); start(); }; show(false);
