@@ -15,7 +15,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Shop:** gifts buy sleds: Gingerbread 120, Donut 140, Brick 200 and Christmas 5000. On the Christmas sled an animal rides along, a different one each run: one of 22, from penguin, fox and polar bear to panda, lion, elephant, giraffe, owl and hedgehog. The shop is on the start and crash screens.
 - **Land on snow:** anything with a flat snow top (rock pillars, ledges, snowy boulders) can be landed on, ridden over and jumped off. Hitting its side still breaks the sled.
 - **Back in:** riding together, whoever is out comes back when the other one has gone 15 stars further: at that spot, blinking, with a countdown from 2 to 0. It ends when both are out at the same time.
-- **Race:** choose Race under Play together. You start side by side in a narrower valley, and after red, yellow, green it is 1000 metres to the finish, with every kind of obstacle in a new order each time and no presents. The valley bends: three big curves, one of them more than half a circle. In each the outside is the easy way round; the inside is shorter and has strips that make you faster, but a lot stands in the way. A mirror at the side shows the other one. Crash and you blink for 0.8 seconds, then ride on. Both ride to the same green light, so whoever crosses the line first wins.
+- **Race:** choose Race under Play together. You start side by side in a narrower valley, and after red, yellow, green it is 2000 metres to the finish, with every kind of obstacle in a new order each time and no presents. The valley bends: five big curves, two of them more than half a circle, and a small map at the side shows them and both riders. In each the outside is the easy way round; the inside is shorter and has strips that make you faster, but a lot stands in the way. A mirror at the side shows the other one. Crash and you blink for 0.8 seconds, then ride on. Both ride to the same green light, so whoever crosses the line first wins.
 - **Play together:** one player gets a five-letter code, the other types it in. Both press Ready, one rides a little ahead of the other, and the stars of both add up at the end. Quick match pairs two people who press it at about the same time, with no code. The browsers talk to each other directly (WebRTC); `netlify/functions/sled-room.mjs` only helps them find each other. There is no relay, so a few strict networks can't connect.
 - **P** pauses, **M** mutes. Gamepads work too.
 
@@ -26,7 +26,7 @@ npm run build  # finished game in dist/
 npm test       # plays the build through its real controls
 npm run phone  # touch, turning, and rescue when a phone's graphics fail
 npm run duo    # two browsers play together
-node scripts/race.mjs map   # the race; also wild, short, duo, clock and quick
+node scripts/race.mjs map   # the race; also wild, short, duo, clock, finish and quick
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed
 ```

@@ -1,17 +1,20 @@
-// The race: a narrower valley, a thousand metres to the finish, and every kind of obstacle on the way, in a new order each time. No presents.
+// The race: a narrower valley, two thousand metres to the finish, and every kind of obstacle on the way, in a new order each time. No presents.
 import { CELL, EDGE_OUT, STEP, WALL, curl, curve, middle, ground, ledgeWay, pace, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
 import { CLEAR } from "./start.js";
+import { REACH } from "./run.js";
 import { clamp, smooth } from "./util.js";
-export const FINISH = 1000, NARROW = 14, BLINK = 0.8, RUSH = 1.5; // metres, half the width of the valley, how many seconds you blink after a crash, and how long a speed strip lasts
-const fit = (m) => Math.round(m / CELL) * CELL, KINDS = ["snowmen", "forest", "stumps", "pillars", "village", "balls", "floes", "bridge"], HOME = 22;
-// What comes in which order, how long each part is and how far it turns. It always adds up to the same distance. Three parts are big bends, one of them more than half a circle; two more turn a little.
-const BIG = ["snowmen", "forest", "stumps"], LONG = { floes: 155, bridge: 157.5, pillars: 87.5, village: 82.5, balls: 75 }, HALF = Math.PI;
+export const FINISH = 2000, NARROW = 14, BLINK = 0.8, RUSH = 1.5; // metres, half the width of the valley, how many seconds you blink after a crash, and how long a speed strip lasts
+const fit = (m) => Math.round(m / CELL) * CELL, KINDS = ["snowmen", "forest", "stumps", "pillars", "village", "balls", "floes", "bridge", "snowmen", "forest", "stumps", "pillars", "village", "floes", "bridge"], HOME = 22;
+// What comes in which order, how long each part is and how far it turns. It always adds up to the same distance. Five parts are big bends, two of them more than half a circle; four more turn a little.
+const BIG = ["snowmen", "forest", "stumps"], LONG = { pillars: 87.5, village: 82.5, balls: 75 }, HALF = Math.PI;
 const mixed = (l, R) => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
-export function plan(R) {
-  let best = null; for (let n = 0; n < 60; n++) { // two legs of the valley must never run into each other
-    const turns = mixed([[100, 0.55, 0.66], [110, 0.7, 0.8], [125, 1.03, 1.1]], R), list = mixed(KINDS, R).map((kind) => { const k = R.chance(0.5) ? 1 : -1, big = BIG.includes(kind) && turns.pop(); return { kind, L: big ? big[0] : LONG[kind], turn: k * HALF * (big ? R.range(big[1], big[2]) : ["village", "balls"].includes(kind) ? R.range(0.16, 0.26) : 0), big: !!big }; }); let s = CLEAR; for (const q of list) { q.a = s; q.b = s += q.L; }
-    curve(list); const at = []; for (let s = -40; s < 1240; s += STEP) at.push(middle(s)); let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + 12; j < at.length; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])); if (!best || near > best.near) best = { near, list }; if (near > 62) break;
-  } return best.list;
+export function plan(run) {
+  const R = run.R, long = (q, s) => (q.kind === "floes" ? run.leaps(s, 0, 2).L : q.kind === "bridge" ? fit(74.5 + REACH * pace(s + 78)) : q.L); /* gaps and bridges are as long as your speed there makes them, and one part takes up what is left over */ let best = null;
+  for (let n = 0; n < 400; n++) { // two legs of the valley must never run into each other, nor two parts of a kind come one after the other
+    const kinds = mixed(KINDS, R); if (kinds.some((k, i) => k === kinds[i + 1])) continue; const turns = mixed([[115, 0.55, 0.66], [125, 0.7, 0.8], [125, 0.7, 0.8], [140, 1.03, 1.1], [140, 1.02, 1.08], null], R), list = kinds.map((kind) => { const k = R.chance(0.5) ? 1 : -1, big = BIG.includes(kind) ? turns.pop() : undefined; return { kind, L: big ? big[0] : LONG[kind] ?? 150, rest: big === null, turn: k * HALF * (big ? R.range(big[1], big[2]) : big === null ? R.range(0.25, 0.4) : ["village", "balls"].includes(kind) ? R.range(0.16, 0.26) : 0), big: !!big }; }), spare = list.find((q) => q.rest);
+    for (let i = 0; i < 4; i++) { let s = CLEAR; for (const q of list) { q.a = s; q.L = long(q, s); q.b = s += q.L; } spare.L = Math.max(90, spare.L + (i < 3 ? fit(FINISH - 12 - s) : 0)); }
+    curve(list); const at = [], far = Math.ceil(120 / STEP); for (let s = -40; s < FINISH + 240; s += STEP) at.push(middle(s)); let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + far; j < at.length; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])); if (!best || near > best.near) best = { near, list }; if (near > 62) break;
+  } if (best.near <= 62) curve(best.list); return best.list;
 }
 // The clear way all the way down, worked out beforehand. In the big bends it keeps to the outside: the long way round, but the easy one. On the inside is the short way, with a lot in the way and strips that make you faster.
 const OUT = 6.6;
@@ -27,12 +30,12 @@ export function section(run) {
   sections.push(q); run.lanes = run.lanes.filter((l) => l.b > a);
   const beside = (s, near, far, r) => { const c = clear(s), l = [-1, 1].map((k) => c + k * R.range(near, far)).filter((x) => Math.abs(x) < wallAt(s, Math.sign(x)) - r); return l.length ? R.pick(l) : null; }, log = (s) => { const x = beside(s, 4.6, 6.4, 2.6); if (x !== null && !run.solid.some((o) => Math.abs(o.s - s) < 5 && Math.abs(o.x - x) < 5)) run.bar("fallen", x, s, 2.3, 1.05); };
   if (fork) { // a row of rocks down the middle, the short way kept open, and three strips on it
-    const { side, a, b } = fork; run.lanes.push({ x: 0, a: a - 6, b: a + 20, room: 3.6 }, { x: 0, a: b - 14, b: b + 8, room: 3.6 }); for (let s = a - 4; s < b + 4; s += 2.5) run.lanes.push({ x: risky(run, s), a: s - 1.6, b: s + 1.6, room: 2.1 }); for (let s = a + 25; s < b - 21; s += R.range(3.1, 3.7)) run.put(R.pick(["rockB", "rockB", "pineB"]), R.range(-0.5, 0.5) - side * 0.2, s, { k: R.range(0.8, 0.95) });
-    for (const s of [a + 28, (a + b) / 2 + 2, b - 27]) run.pads.push({ x: risky(run, s), s, k: (risky(run, s + 2) - risky(run, s - 2)) / 4, on: true }); run.field(kind === "snowmen" ? ["manA", "manB", "manC"] : kind === "forest" ? ["pineA", "bareA", "bareB"] : ["stumpA", "stumpB", "bareB"], a + 22, b - 14, 3.3, { room: 1.4, lo: 0.7, hi: 0.95, only: (x) => x * side > 2.5 });
+    const { side, a, b } = fork; run.lanes.push({ x: 0, a: a - 6, b: a + 20, room: 3.6 }, { x: 0, a: b - 14, b: b + 8, room: 3.6 }); for (let s = a - 4; s < b + 4; s += 2.5) run.lanes.push({ x: risky(run, s), a: s - 1.6, b: s + 1.6, room: 2.1 }); for (let s = a + 25; s < b - 21; s += R.range(5.4, 6.6)) run.put(R.pick(["rockB", "rockB", "pineB"]), R.range(-0.5, 0.5) - side * 0.2, s, { k: R.range(0.8, 0.95) });
+    for (const s of [a + 28, (a + b) / 2 + 2, b - 27]) run.pads.push({ x: risky(run, s), s, k: (risky(run, s + 2) - risky(run, s - 2)) / 4, on: true }); run.field(kind === "snowmen" ? ["manA", "manB", "manC"] : kind === "forest" ? ["pineA", "bareA", "bareB"] : ["stumpA", "stumpB", "bareB"], a + 22, b - 14, 5, { room: 1.4, lo: 0.7, hi: 0.95, only: (x) => x * side > 2.5 });
   }
   if (kind === "snowmen") { run.field(["manA", "manB", "manA", "manB", "manC", "rockA", "rockB"], s0, b, 4.3, { room: 1.9, lo: 0.8, hi: 1.25 }); }
-  if (kind === "forest") { run.field(["pineA", "pineB", "pineC", "pineA", "bareA", "bareB"], s0, b, 4.8, { room: 1.9, lo: 0.8, hi: 1.2 }); run.field(["stumpA", "rockA", "barrel"], s0, b, 8, { room: 1.9, lo: 0.65, hi: 0.95 }); }
-  if (kind === "stumps") { run.field(["bareA", "bareB", "pineA"], s0, b, 9, { room: 1.9 }); run.field(["stumpA", "stumpB"], s0, b, 3.7, { room: 1.9, lo: 0.62, hi: 0.95 }); }
+  if (kind === "forest") { run.field(["pineA", "pineB", "pineC", "pineA", "bareA", "bareB"], s0, b, 4.8, { room: 1.9, lo: 0.8, hi: 1.2 }); run.field(["stumpA", "rockA", "barrel"], s0, b, 10, { room: 1.9, lo: 0.65, hi: 0.95 }); }
+  if (kind === "stumps") { run.field(["bareA", "bareB", "pineA"], s0, b, 9, { room: 1.9 }); run.field(["stumpA", "stumpB"], s0, b, 5, { room: 1.9, lo: 0.62, hi: 0.95 }); }
   if (kind === "pillars") { run.ledges(s0 + R.range(24, 30), 3, WALL - 5); run.field(["pillar", "pillarB", "pillar", "rockB"], s0 + 3, b, 6, { lo: 0.7, hi: 0.95, room: 2.1, tilt: 0.03 }); }
   if (kind === "balls") { for (let i = 0; i < 4; i++) { const s = s0 + 4 + (i * (L - 16)) / 4, side = i % 2 ? 1 : -1; for (const k of [-1, 1]) run.put("frame", k * (WALL - 2.6), s, { ry: Math.PI / 2, rx: 0 }); run.balls.push({ s, side, t: -R.range(0, 1.4), list: [], every: 3.2 }); } run.field(["rockA", "rockB", "pineC", "bareB", "manA"], s0, b, 6.6, { room: 2.2 }); }
   if (kind === "village") {
