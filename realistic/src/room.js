@@ -22,7 +22,7 @@ let save = { best: 0, plays: 0, sound: true, skin: "plank" }; try { Object.assig
 const R = renderer($("view"), debug); R.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene), mat = material(THREE.DoubleSide); cam.rotation.order = "YXZ"; scene.onBeforeRender = (r, s, c) => facing(c); sky(scene); light(R);
 window.BASE = new URL("../", document.baseURI); const quality = ease(), film = new Film(R, { soft: plain || softer() || phone }); let looks = false; const dressed = surfaces(R, phone).then(() => { looks = true; });
-let ratio = quality.now.ratio; function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); film.level = quality.now.level; film.size(w * ratio, h * ratio); cam.aspect = w / h; cam.fov = w < h ? 78 : 62; cam.updateProjectionMatrix(); } addEventListener("resize", size); size();
+let ratio = quality.now.ratio; function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); film.level = props.level = quality.now.level; film.size(w * ratio, h * ratio); cam.aspect = w / h; cam.fov = w < h ? 78 : 62; cam.updateProjectionMatrix(); } addEventListener("resize", size); size();
 
 /* ---------- the room ---------- */
 const flat = { kind: "room", a: -1e6, b: 1e6, y: 0, drop: 0, at: 0, run: 1 }; level(true); valley(HALF); sections.push(flat); Object.assign(run, { R: rng(7), solid: [], planks: [], line: [{ s: 0, x: 0 }] });

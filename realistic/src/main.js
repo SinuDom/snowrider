@@ -25,7 +25,7 @@ const R = renderer($("view"), debug); R.outputColorSpace = THREE.LinearSRGBColor
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene); cam.rotation.order = "YXZ"; scene.onBeforeRender = (r, s, c) => facing(c);
 const quality = ease(), film = new Film(R, { soft: plain || softer() || phone }); let looks = false; const dressed = surfaces(R, phone).then(() => { looks = true; });
 dome(scene); light(R);
-let ratio = quality.now.ratio, tall = false, wide = 0; function size() { const w = Math.max(1, $("view").clientWidth || innerWidth), h = Math.max(1, $("view").clientHeight || innerHeight); tall = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); film.level = quality.now.level; film.size(w * ratio, h * ratio); cam.aspect = w / h; cam.fov = (tall ? 78 : 62) + wide; cam.updateProjectionMatrix(); } addEventListener("resize", size); addEventListener("orientationchange", () => setTimeout(size, 350)); if (window.ResizeObserver) { new ResizeObserver(() => size()).observe($("view")); } size();
+let ratio = quality.now.ratio, tall = false, wide = 0; function size() { const w = Math.max(1, $("view").clientWidth || innerWidth), h = Math.max(1, $("view").clientHeight || innerHeight); tall = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); film.level = props.level = quality.now.level; film.size(w * ratio, h * ratio); cam.aspect = w / h; cam.fov = (tall ? 78 : 62) + wide; cam.updateProjectionMatrix(); } addEventListener("resize", size); addEventListener("orientationchange", () => setTimeout(size, 350)); if (window.ResizeObserver) { new ResizeObserver(() => size()).observe($("view")); } size();
 
 const { sign, letter } = board(scene), EMBER = rgb("lit:#ffab4d");
 
@@ -180,7 +180,9 @@ function step(real) {
 }
 // In front, you have a mirror to see your friend behind you.
 const glass = new THREE.WebGLRenderTarget(480, 200, { samples: 2 }), rear = new THREE.PerspectiveCamera(40, 2.4, 0.3, 500), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), pane = new THREE.Scene(), PW = new THREE.Vector4(); { const g = new THREE.PlaneGeometry(2, 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); const rim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color().setStyle("#17191f", THREE.LinearSRGBColorSpace), depthTest: false })), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glass.texture, depthTest: false })); m.scale.set(0.975, 0.945, 1); m.renderOrder = 1; pane.add(rim, m); }
+const blind = debug && /[?&]blind/.test(location.search); /* for checks on a machine with no graphics chip: everything runs, only the picture is left out */
 function draw() {
+  if (blind) return;
   if (!looks) return; facing(cam); film.shoot(scene, cam, { time, blur: calm ? 0 : clamp(0.55 * (real0 > 0 ? 1 / 60 / real0 : 1), 0.2, 0.8) }); const at = duo.side(); if (at) return beside(at); if (!duo.rear()) return; const w = tall ? innerWidth * 0.62 : Math.min(innerWidth * 0.32, innerHeight * 0.62), h = w / 2.4, y = tall ? Math.max(innerHeight * 0.1, innerWidth * 0.26) : innerHeight * 0.02, f = duo.F, k = clamp(Math.atan2(f.x - P.x, Math.max(3, P.s - f.s)), -0.5, 0.5); rear.fov = clamp((Math.atan(3.4 / Math.max(4, P.s - f.s)) * 360) / Math.PI, 13, 44); rear.updateProjectionMatrix(); rear.position.set(P.x, P.y + 1.75, -P.s + 0.6); rear.rotation.set(0, 0, 0); up.set(P.x + Math.sin(k) * 10, lerp(P.y + 1, f.y + 0.6, clamp(10 / Math.max(5, P.s - f.s), 0, 1)), -P.s + 0.6 + Math.cos(k) * 10); rear.up.set(0, 1, 0); rear.lookAt(up); rear.updateMatrixWorld();
   reflect((innerWidth - w) / 2, innerHeight - y - h, w, h);
 }
@@ -192,7 +194,7 @@ function reflect(x, y, w, h) {
   sled.root.visible = false; film.glance(scene, rear, glass); sled.root.visible = true; R.getViewport(PW); R.autoClear = false; R.setViewport(x, y, w, h); R.render(pane, flat); R.setViewport(PW); R.autoClear = true;
 }
 let last = 0, raw = 0, cnt = 0, real0 = 0.016;
-function frame(now) { requestAnimationFrame(frame); const gap = (now - last) / 1000; last = now; raw += gap; cnt++; if (raw > 1.2) { tune(cnt / raw); raw = cnt = 0; } step((real0 = clamp(gap, 0.001, 0.05))); draw(); if (looks) check(R, mode === "title"); }
+function frame(now) { requestAnimationFrame(frame); const gap = (now - last) / 1000; last = now; raw += gap; cnt++; if (raw > 1.2) { tune(cnt / raw); raw = cnt = 0; } step((real0 = clamp(gap, 0.001, 0.05))); draw(); if (looks && !blind) check(R, mode === "title"); }
 function tune(fps) { if (looks && quality.look(fps)) { ratio = quality.now.ratio; size(); } }
 
 /* ---------- controls ---------- */

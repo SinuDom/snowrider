@@ -30,11 +30,11 @@ export class Film {
   shade(scene, cam) {
     const R = this.R, D = uni.uSun.value, list = [], F = this.v.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize().clone(); this.n++;
     for (const [i, s] of this.sun.entries()) {
-      if (i && this.n % 2 && !this.first) continue; const c = this.w.copy(cam.position).addScaledVector(F, s.half * (i ? 0.78 : 0.7)); c.y -= i ? 12 : 1; s.cam.up.set(0, 1, 0); s.cam.position.copy(D).multiplyScalar(i ? 230 : 120).add(c); s.cam.lookAt(c); s.cam.updateMatrixWorld();
+      if (i && this.n % (this.level > 1 ? 2 : 4) && !this.first) continue; const c = this.w.copy(cam.position).addScaledVector(F, s.half * (i ? 0.78 : 0.7)); c.y -= i ? 12 : 1; s.cam.up.set(0, 1, 0); s.cam.position.copy(D).multiplyScalar(i ? 230 : 120).add(c); s.cam.lookAt(c); s.cam.updateMatrixWorld();
       /* move in whole dots of the shadow map, or the edges crawl */ const px = (2 * s.half) / s.n; s.cam.matrixWorldInverse.copy(s.cam.matrixWorld).invert(); const o = new THREE.Vector3(0, 0, 0).applyMatrix4(s.cam.matrixWorldInverse), fx = o.x - Math.round(o.x / px) * px, fy = o.y - Math.round(o.y / px) * px; const e = s.cam.matrixWorld.elements; s.cam.position.x += e[0] * fx + e[4] * fy; s.cam.position.y += e[1] * fx + e[5] * fy; s.cam.position.z += e[2] * fx + e[6] * fy; s.cam.updateMatrixWorld(); s.cam.matrixWorldInverse.copy(s.cam.matrixWorld).invert();
       s.m.multiplyMatrices(this.B, s.cam.projectionMatrix).multiply(s.cam.matrixWorldInverse); if (!list.length) scene.traverseVisible((o) => { if (o.isMesh || o.isPoints) list.push([o, o.material]); });
-      for (const [o, m] of list) { const k = m.userData?.casts; if (k && !o.userData.pale && !(i === 0 && o.userData.far)) o.material = k; else o.visible = false; }
-      R.setRenderTarget(s.t); R.render(scene, s.cam); for (const [o, m] of list) { o.material = m; o.visible = true; }
+      const full = []; for (const [o, m] of list) { const k = m.userData?.casts; if (k && !o.userData.pale && !(i === 0 && (o.userData.far || o.userData.close === 0))) { o.material = k; if (i === 0 && o.userData.close) { full.push([o, o.count]); o.count = Math.min(o.count, o.userData.close); } } else o.visible = false; }
+      R.setRenderTarget(s.t); R.render(scene, s.cam); for (const [o, m] of list) { o.material = m; o.visible = true; } for (const [o, n] of full) o.count = n;
     }
     this.first = false; R.setRenderTarget(null);
   }
