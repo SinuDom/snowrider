@@ -8,7 +8,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **The start:** every run tips over the edge and slides down the drop up to normal riding speed (`src/start.js`).
 - **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a ridge of rock blocks the valley behind one: smash through the fence into a tunnel, or land on top for the presents. Tests: `scripts/rocks.mjs`.
 - **Rock pillars:** halfway up each one is a ring of snow. Jump so the edge of the sled hits it, straight on or in passing, and it throws you up and over; the nearer to the height of the snow you hit it, the higher. Hit the rock without jumping, or too low, and the sled still breaks.
-- **Three places:** a few hundred metres down you come to the first of them, then ordinary hill, then the next, in another order on every hill. On the *frozen lake* the sled slides on where it was going, so turn early. The *ice cave* has a roof over the whole valley and is lit only by its crystals. For the *village at night* the sky slowly turns dark, with stars, a moon, lit windows, lamps and strings of lights across the street.
+- **Premium:** a switch at the top right of the start screen. With it on, the hill has places on it: a few hundred metres down you come to the first of them, then ordinary hill, then the next, in another order on every hill. On the *frozen lake* the sled slides on where it was going, so turn early. The *ice cave* has a roof over the whole valley and is lit only by its crystals. For the *village at night* the sky slowly turns dark, with stars, a moon, lit windows, lamps and strings of lights across the street. At the *Christmas market* it turns night: stalls, a big tree, a pyramid, lights over the street, and people drinking, talking, buying and strolling. Hitting them costs you nothing and sends them flying (`src/people.js`). The daily hill and races are always without places; two friends ride on the kind of hill that the one who made the room has switched on.
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next.
 - **Fences:** every fence breaks when you ride through it.
 - **Roofs:** the low cabins in the village have snow on the roof. Jump on, take the present, ride off.
@@ -32,7 +32,7 @@ npm run phone  # touch, turning, and rescue when a phone's graphics fail
 npm run duo    # two browsers play together
 node scripts/race.mjs map   # the race; also wild, short, feel, duo, clock, finish and quick
 npm run ghost  # the ghost race
-npm run places  # the lake, the cave and the village at night
+npm run places  # the lake, the cave, the village at night and the Christmas market
 npm run daily  # the daily hill and its list
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed

@@ -1,8 +1,9 @@
-// Three places you come through on the way down: a frozen lake where the sled slides, an ice cave lit by crystals, and a village at night. They come in another order on every hill, with ordinary hill in between.
+// Places you come through on the way down: a frozen lake where the sled slides, an ice cave lit by crystals, a village at night, and a Christmas market at night, full of people. They come in another order on every hill, with ordinary hill in between.
 import { EDGE_OUT, WALL, lakeAt, profile, roof, sectionAt, sections, shelf, snow } from "./hill.js";
 import { rgb, uni } from "./paint.js";
+import { GATE } from "./models.js";
 import { clamp, lerp, smooth } from "./util.js";
-export const LONG = { lake: 180, cave: 180, night: 240 }, DUSK = 110; // metres; DUSK: how long it takes to get dark
+export const LONG = { lake: 180, cave: 180, night: 240, market: 380 }, DUSK = 110; // metres; DUSK: how long it takes to get dark
 const WARM = [1.35, 0.72, 0.16], BLUE = [0.3, 1.25, 1.5], VIOLET = [1.1, 0.6, 1.5], OWN = [0.62, 0.62, 0.58];
 // Room to come down after a big jump from just before.
 const busy = (run, x, s, r) => run.lanes.some((l) => s > l.a && s < l.b && Math.abs(x - l.x) < r + (l.room || 3.5));
@@ -24,8 +25,26 @@ export function place(run, kind) {
     for (const d of [75, 178]) { const s = a + d; for (let x = -24; x <= 24; x += 3) if (!run.solid.some((o) => Math.abs(o.s - s) < o.r + 1.5 && Math.abs(o.x - x) < o.r + 1.7)) run.bar("fence", x, s, 1.55, 1.05); } { const s = a + 120, x = run.clear(s) + R.pick([-1, 1]) * 5.4; if (!busy(run, x, s, 1.2) && !run.solid.some((o) => Math.hypot(o.x - x, o.s - s) < o.r + 2.4)) { const f = run.put("fire", x, s); run.fires.push(run.props.add("flames", f.x, f.y, s)); run.lamps.push({ x, y: f.y + 1.6, s, r: 13, c: [1.8, 0.85, 0.28] }); } }
     run.field(["manA", "manB", "manC", "pineB", "barrel", "stumpA"], a + 16, b - 4, g(7.4), { room: 2.3 });
   }
+  if (kind === "market") market(run, q, a, b, hard);
   for (let s = a + 20; s < b - 6; s += R.range(26, 38)) run.gift(run.clear(s) + R.range(-1, 1), s);
   run.tops(q); run.last = kind; run.since++; run.n++; run.end = b;
+}
+// The Christmas market: a street of stalls from a gate with the name in lights, with a big tree and a pyramid on the way. People drink, chat, buy, sell and stroll. A sled sends them flying, but never stops for them.
+function market(run, q, a, b, hard) {
+  const R = run.R, ppl = run.people, mid = (s) => run.clear(s), fits = (x, s, r) => !busy(run, x, s, r) && !run.solid.some((o) => Math.abs(o.s - s) < 12 && Math.hypot(o.x - x, o.s - s) < (o.deck ? 2.6 : o.half || o.r) + r + 0.5); run.nights.push({ a, b }); q.strings = [];
+  for (let i = 1; i < run.line.length; i++) if (run.line[i - 1].s >= a) run.line[i].x = clamp(run.line[i].x, -6, 6) * 0.8; // the street winds only gently
+  { const s = a + 14, x = mid(s), it = run.put("gate", x, s, { ry: 0 }); for (const k of [-1, 1]) run.solid.push({ kind: "gate", x: x + k * GATE, s, r: 0.36, top: it.y + 7.4, it }); run.lamps.push({ x, y: it.y + 6, s: s - 3, r: 16, c: WARM }); }
+  // The big things stand beside the way, one side and then the other.
+  for (const [kind, d, k] of [["pyramid", 96, 1], ["xtree", 196, -1], ["pyramid", 296, -1], ["xtree", 352, 1]]) { const s = a + d, r = kind === "xtree" ? 3 : 2.5; for (const e of [k, -k]) { const x = clamp(mid(s) + e * 8.2, -20, 20); if (!fits(x, s, r)) continue; const it = run.put(kind, x, s, { ry: kind === "xtree" ? R() * 6 : 0.2 }); if (kind === "pyramid") run.fans.push(run.props.add("fan", x, it.y + 6.4, s, {})); run.lamps.push({ x, y: it.y + 3.2, s, r: 13, c: WARM }); run.lanes.push({ x, a: s - r - 1.5, b: s + r + 1.5, room: r + 1 }); break; } }
+  // Stalls on both sides, looking at the street: somebody selling, now and then somebody buying.
+  for (const k of [-1, 1]) for (let s = a + (k < 0 ? 34 : 46), i = k < 0 ? 0 : 1; s < b - 16; s += R.range(23, 28), i++) { const x = mid(s) + k * R.range(10, 11.2), kind = ["stallA", "stallB", "stallC"][i % 3]; if ([-2.4, 0, 2.4].some((d) => !fits(x, s + d, 2))) continue; { const ry = -k * 1.12, fx = Math.sin(ry), fs = -Math.cos(ry); /* turned a little up the hill, so you see what they sell as you come */ run.put(kind, x, s, { ry }); ppl.add("sell", x - fx * 0.15, s - fs * 0.15, ry, R); if (R.chance(0.3)) run.gifts.push(run.props.add("gift", x, run.solid.at(-1).top, s, { k: 1.1 })); const n = R.chance(0.7) ? (R.chance(0.35) ? 2 : 1) : 0; for (let j = 0; j < n; j++) { const e = n > 1 ? (j ? 0.65 : -0.65) : R.range(-0.7, 0.7); ppl.add("buy", x + fx * 2.05 - fs * e, s + fs * 2.05 + fx * e, ry + Math.PI, R); } } }
+  // Lamp posts with lights strung over the street.
+  for (let s = a + 38, i = 0; s < b - 12; s += 30, i++) { const at = [-1, 1].map((k) => mid(s) + k * 8.1); if (at.some((x) => !fits(x, s, 0.5))) continue; const y = at.map((x, n) => run.put("lamp", x, s, { ry: n ? Math.PI : 0 }).y + 4.95); q.strings.push({ s, at, y }); run.lamps.push({ x: mid(s), y: y[0] - 0.8, s, r: 16, c: WARM }); }
+  // Tables with people drinking round them, people talking, and people walking up and down between the stalls.
+  for (let s = a + 30, i = 0; s < b - 12; s += R.range(19, 27), i++) { const k = i % 2 ? 1 : -1, x = mid(s) + k * R.range(3.2, 6.4); if (!fits(x, s, 1.2) || ppl.all.some((p) => Math.hypot(p.x - x, p.s - s) < 2)) continue; const n = R.chance(0.5) ? 3 : 2, off = R() * 6, table = i % 3 !== 2; if (table) ppl.table(x, s); for (let j = 0; j < n; j++) { const t = off + (j / n) * 6.283, d = table ? 0.92 : 0.72; /* they look at each other */ ppl.add(table ? "drink" : "talk", x + Math.sin(t) * d, s + Math.cos(t) * d, -t, R); } }
+  for (let s = a + 24; s < b - 30; s += R.range(24, 36)) { const k = R.pick([-1, 1]), x = mid(s) + k * R.range(1, 5), far = R.range(9, 16); if ([0, 0.33, 0.66, 1].every((u) => fits(x, s + far * u, 1.1)) && !ppl.all.some((p) => Math.abs(p.x - x) < 1.6 && p.s > s - 1.5 && p.s < s + far + 1.5)) { ppl.add("walk", x, s, 0, R, { far }); if (R.chance(0.4)) ppl.add("walk", x + 0.75, s + 0.1, 0, R, { far }); } }
+  // Behind the stalls it goes on as forest, with huts up on the cliffs.
+  run.field(["pineA", "pineB", "pineC", "manA", "barrel", "manB"], a + 20, b - 4, 7.5 * lerp(1.15, 1, hard), { room: 2, only: (x, s) => Math.abs(x - mid(s)) > 14 });
 }
 // What a piece of the hill is made of there: a colour, or nothing if it is ordinary.
 const ICE = ["#9fd4ee", "#93cae9", "#a9dcf2", "#8bc1e4", "#b4e3f5"].map(rgb), FLOOR = ["#dff3ff", "#cfe9fb", "#c3e2f8", "#eaf8ff"].map(rgb);

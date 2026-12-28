@@ -44,6 +44,7 @@ export const sound = {
   // Through a fence. k: how near it is. Two rails side by side count as one.
   fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play("smash", 1.15 * k); },
   // A plank coming down on the snow.
+  oof(k = 1) { if (k > 0.05) { play("soft", 1.5 * k, 1.25); play("step", 0.9 * k, 0.7); play("spray", 0.45 * k, 1.1); } }, flop(k) { if (k > 0.05) { play("soft", 0.9 * k, 1.1); play("step", 0.6 * k, 0.85); } },
   plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.06) return; this.fell = C.currentTime; play("knock", 0.5 * k); },
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
   dive() { play("knock", 0.45, 0.85); play("wind", 0.8); }, whump(k) { play("soft", 1.5 * k, 0.8); play("step", 1.1 * k, 0.8); play("spray", 0.9 * k, 0.85); },
