@@ -1,5 +1,5 @@
 // The shop: gifts picked up on the hill buy other sleds.
-const $ = (id) => document.getElementById(id); export const PRICE = { plank: 0, ginger: 120, donut: 140, brick: 200, xmas: 5000 }; const NAME = { plank: "Plank", ginger: "Gingerbread", donut: "Donut", brick: "Brick", xmas: "Christmas" }, GONE = { dancer: 100, frog: 160, bee: 180, rainbow: 220, puppy: 250, hamster: 300 };
+const $ = (id) => document.getElementById(id); export const PRICE = { plank: 0, ginger: 120, donut: 140, frog: 160, brick: 200, xmas: 5000 }; const NAME = { plank: "Plank", ginger: "Gingerbread", donut: "Donut", frog: "Froggy", brick: "Brick", xmas: "Christmas" }, GONE = { dancer: 100, bee: 180, rainbow: 220, puppy: 250, hamster: 300 };
 const WIPE = 1; // raise it to take every bought sled away again, once on each device; gifts stay as they are
 export function shop({ save, keep, wear }) {
   for (const [k, name] of Object.entries(NAME)) $("sleds").insertAdjacentHTML("beforeend", `<div class="card"><img class="pic" data-src="${k}.webp" width="480" height="320" alt=""><h3>${name}</h3><button type="button" id="buy-${k}"></button></div>`);

@@ -1,6 +1,6 @@
-// Two sleds with a face on the nose, looking back at whoever rides them.
-import { LONG, ball, box, bulk, assemble, at, cheeks, cone, disc, eyes, lay, limb, lump, paint, piece, ring, rod, slab, smile, stand } from "./craft.js";
-import { Tris } from "./paint.js";
+// Three sleds with a face on the nose, looking back at whoever rides them.
+import { INK, LONG, THREE, ball, box, bulk, assemble, at, cheeks, cone, disc, eyes, flat, join, lay, limb, live, lump, paint, piece, ring, rod, slab, smile, stand } from "./craft.js";
+import { Tris, facet } from "./paint.js";
 import { rng } from "./util.js";
 const SIDES = [-1, 1], two = (f) => SIDES.map(f), flatly = (z) => () => z, spread = (a, b, step) => { const n = Math.round((b - a) / step); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
 
@@ -36,4 +36,30 @@ export function donut() {
   // The big one on the nose.
   const B = 0.295, t = 0.155, z = (x, y) => { const q = Math.hypot(x, y) - B; return Math.sqrt(Math.max(0, t * t - q * q)); }, face = [make(B, t, 26, 12, PINK, PINK2), eyes(z, 0.275, 0.05, 0.05), cheeks(z, 0.275, -0.1, 0.055, "#ff5f93"), smile(z, -0.25, 0.2, 0.06, 0.03)]; for (let i = 0; i < 15; i++) { const a = 0.3 + (i / 14) * (Math.PI - 0.6) + R.range(-0.04, 0.04), r = B + (i % 2 ? 0.075 : -0.06), x = Math.cos(a) * r, y = Math.sin(a) * r; if (y < 0.15) continue; face.push(box(0.03, 0.085, 0.024, SP[i % 5], [x, y, z(x, y) + 0.008], [0, 0, R.range(0, 3)])); }
   out.push(piece(stand(face, [0, 0.62, -1.19], -0.2), [lump([-0.27, 0.62, -1.19], [0.15, 0.3, 0.12], -0.2), lump([0.27, 0.62, -1.19], [0.15, 0.3, 0.12], -0.2), lump([0, 0.9, -1.25], [0.15, 0.13, 0.12], -0.2), lump([0, 0.34, -1.13], [0.15, 0.13, 0.12], -0.2)])); return assemble(out);
+}
+
+// ---- Frog: the whole sled is a frog lying flat out, legs folded at its sides, a little crown between its eyes.
+export function frog() {
+  const G = "#63bf52", G2 = "#58b148", DG = "#3b8d3f", SPOT = "#469f43", BEL = "#e9f2b4", TIP = "#a8dc6b", GOLD = "#ffc93c", out = [], cuts = [0, 0.62, 1.2, 1.72, 2.2, LONG];
+  const W = (s) => (s < 0.5 ? 0.3 + 0.25 * Math.sin(Math.min(1, s / 0.5) * 1.57) : s < 1.5 ? 0.55 - 0.05 * Math.sin((s - 0.5) * 3.14) : 0.55 - 0.07 * Math.max(0, s - 1.5)); // rounded behind, a waist, broad shoulders
+  const strip = (a, b, f0, f1, lo, hi, hue, side) => { const t = new Tris(), n = Math.max(2, Math.round((b - a) / 0.1)), p = (i, f, u) => { const s = a + ((b - a) * i) / n; return at(s, f(s), u(s)); }; for (let i = 0; i < n; i++) { const q = (f, u) => [p(i, f, u), p(i + 1, f, u)], [A, B] = q(f0, hi), [D, C] = q(f1, hi), [E, F] = q(f0, lo), [I, H] = q(f1, lo); t.quad(A, D, C, B, hue); t.quad(E, F, H, I, side); t.quad(E, A, B, F, side); t.quad(I, H, C, D, side); } for (const i of [0, n]) t.quad(p(i, f0, lo), p(i, f1, lo), p(i, f1, hi), p(i, f0, hi), side); return t.build(); };
+  const c = (v) => () => v, spot = (s, x, r) => lay(disc(r, 0.022, SPOT, [0, 0, 0], [0, r * 9, 0], 7), s, x, 0.122);
+  for (let i = 0; i < 5; i++) { const a = cuts[i] + 0.004, b = cuts[i + 1] - 0.004, l = [strip(a, b, (s) => -W(s), W, c(-0.035), c(0.035), BEL, BEL), strip(a, b, (s) => -W(s) + 0.012, (s) => W(s) - 0.012, c(0.035), c(0.085), G, DG), strip(a, b, (s) => -W(s) * 0.66, (s) => W(s) * 0.66, c(0.085), c(0.118), i % 2 ? G2 : G, DG), ...two((k) => strip(a, b, (s) => k * W(s) * 0.5 - 0.028, (s) => k * W(s) * 0.5 + 0.028, c(0.117), c(0.13), TIP, TIP))];
+    if (i === 0) l.push(spot(0.3, 0, 0.085), spot(0.5, -0.12, 0.045), spot(0.5, 0.12, 0.045)); if (i === 1) l.push(spot(0.9, 0, 0.1), spot(1.09, -0.12, 0.04), spot(1.09, 0.12, 0.04)); if (i === 2) l.push(spot(1.46, 0, 0.08)); out.push(piece(l, bulk(a, b, -W((a + b) / 2), W((a + b) / 2), -0.035, 0.1))); }
+  // Legs: a thick thigh folded along the side, a big foot flat on the snow with three long toes. In front short arms with hands.
+  const toes = (p, k, turn, size) => [-0.62, 0, 0.62].flatMap((a) => { const d = turn + a, q = [p[0] + k * Math.cos(d) * 0.26 * size, p[1] - 0.008, p[2] - Math.sin(d) * 0.26 * size]; return [rod(p, q, 0.07 * size, G2, 0.045), ball(0.058 * size, TIP, q, { s: [1.1, 0.6, 1.1] })]; });
+  two((k) => {
+    const h = at(0.52, k * 0.6, 0.075), f = at(0.86, k * 0.72, -0.045); out.push(piece([ball(0.25, G, h, { s: [0.62, 0.66, 1.25], r: [0, k * 0.22, 0], d: 2 }), ball(0.055, SPOT, [h[0] + k * 0.1, h[1] + 0.13, h[2] + 0.04], { s: [1.1, 0.35, 1.3], r: [0, 0, -k * 0.75] }), rod([h[0] + k * 0.03, h[1] - 0.06, h[2] + 0.18], f, 0.115, G2, 0.09), ball(0.085, G2, f, { s: [1.2, 0.6, 1.2] }), toes(f, k, 0.75, 1)], [lump([h[0], h[1], h[2]], [0.13, 0.13, 0.26]), lump([f[0] + k * 0.08, f[1], f[2] - 0.08], [0.14, 0.03, 0.14])]));
+    const s = at(1.62, k * 0.54, 0.05), e = [k * 0.75, s[1] - 0.01, s[2] + 0.07], w = [k * 0.8, 0.055, s[2] - 0.13]; out.push(piece([ball(0.13, G, s, { s: [0.9, 0.85, 1.1] }), rod(s, e, 0.12, G, 0.11), ball(0.068, G, e), rod(e, w, 0.095, G2, 0.085), ball(0.07, G2, w, { s: [1.15, 0.6, 1.15] }), toes(w, k, 0.95, 0.8)], lump([k * 0.72, s[1] - 0.02, s[2] - 0.02], [0.13, 0.07, 0.15])));
+  });
+  // The head: wide and flat, the mouth from cheek to cheek, eyes on top.
+  const H = [0, 0.6, -1.17], [a, b, d] = [0.6, 0.34, 0.31], z = (x, y) => d * Math.sqrt(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2));
+  // Rows round the head that follow the smile, so the mouth is one clean line between green and cream.
+  const on = (u, v) => { const C = Math.cos(v), n = Math.sin(u) * C, dip = 0.34 * Math.max(0, n) ** 2 * C; return [Math.cos(u) * C * a, (Math.sin(v) - dip) * b, n * d]; }, V0 = -0.02, up = [V0, 0.3, 0.62, 0.95, 1.25, 1.571], low = [V0, -0.35, -0.75, -1.15, -1.571], shell = (rows, hue) => { const t = new Tris(), N = 18; for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < N; i++) { const u = (i / N) * 6.2832, w = ((i + 1) / N) * 6.2832; t.quad(on(u, rows[j]), on(w, rows[j]), on(w, rows[j + 1]), on(u, rows[j + 1]), hue(j, (u + w) / 2)); } return t.build(); };
+  const skull = [shell(up, (j) => (j > 2 ? G2 : G)), shell(low, (j, u) => (Math.sin(u) > -0.3 ? BEL : DG))], M = "#2f6f35", mouth = Array.from({ length: 13 }, (_, i) => { const p = on(Math.PI * (0.94 - (i / 12) * 0.88), V0); return [p[0], p[1], p[2] + 0.006]; });
+  const crown = [disc(0.105, 0.05, GOLD, [0, 0, 0], [0, 0, 0], 10), ...Array.from({ length: 5 }, (_, i) => { const t = (i / 5) * 6.283 + 0.314, x = Math.sin(t) * 0.088, w = Math.cos(t) * 0.088; return [cone(0.044, 0.105, GOLD, [x, 0.065, w], [0, 0, 0], 4), ball(0.018, i % 2 ? "#e8404a" : "#fff3c4", [x, 0.122, w], { d: 0 })]; })];
+  const head = [skull, mouth.slice(1).map((q, i) => rod(mouth[i], q, 0.026, M)), two((k) => ball(0.03, M, mouth[k < 0 ? 0 : 12])), cheeks(z, 0.42, 0.045, 0.062, "#ff9d93"), two((k) => ball(0.016, M, [k * 0.05, 0.1, z(0.05, 0.1) + 0.004], { s: [1, 1.3, 0.6], d: 0 })), two((k) => ball(0.185, G, [k * 0.3, 0.27, -0.02], { s: [1, 1, 0.92], d: 2 })), join(flat(crown)).applyMatrix4(new THREE.Matrix4().makeRotationZ(-0.16).setPosition(0.03, 0.375, 0.02))];
+  const eye = two((k) => live([ball(0.148, "#ffffff", [0, 0, 0], { d: 2, s: [1, 1, 0.75] }), facet(new THREE.SphereGeometry(0.166, 12, 3, 0, 6.2832, 0, 0.98), G2, { s: [1, 1, 0.86], r: [-0.1, 0, -k * 0.2] }), ball(0.1, INK, [-k * 0.012, -0.022, 0.066], { s: [1, 1, 0.62], d: 2 }), ball(0.036, "#ffffff", [0.026, 0.022, 0.122], { s: [1, 1, 0.45] }), ball(0.018, "#ffffff", [-0.036, -0.06, 0.12], { s: [1, 1, 0.45], d: 0 })], [k * 0.3, H[1] + 0.275, H[2] + 0.085]));
+  out.push(piece(stand(head, H, -0.05), [lump(H, [0.46, 0.25, 0.22]), lump([0, 0.9, -1.19], [0.4, 0.1, 0.12])], eye));
+  return assemble(out, { update(time, rate, air) { const t = time % 3.6, shut = t < 0.18 ? 1 - Math.abs(t / 0.09 - 1) : 0; for (const o of eye) { o.scale.set(1 + (air ? 0.1 : 0), (1 - 0.88 * shut) * (air ? 1.1 : 1), 1); o.rotation.y = -rate * 0.4 + 0.1 * Math.sin(time * 0.8); o.rotation.x = air ? 0.12 : 0; } } });
 }
