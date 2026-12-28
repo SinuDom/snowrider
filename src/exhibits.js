@@ -2,7 +2,7 @@
 // at: [x, s] in the room, in metres; r: how much room it takes up; kind: a shape from models.js.
 import { PETS } from "./pets.js";
 export const GROUPS = { T: "Trees", R: "Rocks", I: "Ice and snow", B: "Buildings and wood", F: "Fences and signs", G: "Presents", C: "Race", S: "Sleds", A: "Animals", E: "Effects" };
-export const HALF = 100, FROM = -40, TO = 600, WAY = 12; // half the width of the room, where it begins and ends, and half the width of the way down the middle
+export const HALF = 100, FROM = -40, TO = 690, WAY = 12; // half the width of the room, where it begins and ends, and half the width of the way down the middle
 export const PIT = [30, 90, 225, 270], POND = [-60, 248, 27, 22]; // x from, x to, s from, s to; and x, s, half width, half length
 const PET = { penguin: "Penguin", bunny: "Bunny", fox: "Fox", bear: "Polar bear", deer: "Reindeer", kitten: "Kitten" }, big = (k) => PET[k] || k[0].toUpperCase() + k.slice(1);
 // A row across the room: things go right and left in turn, from the middle outwards, with a lot of space between them.
@@ -21,6 +21,8 @@ export const LIST = [
   ...row(478, [["S801", "Plank", 1.6, { sled: "plank" }], ["S802", "Gingerbread", 1.6, { sled: "ginger" }], ["S803", "Donut", 1.6, { sled: "donut" }], ["S804", "Froggy", 1.6, { sled: "frog" }], ["S805", "Brick", 1.6, { sled: "brick" }], ["S806", "Christmas", 1.6, { sled: "xmas" }], ["S807", "Ghost", 1.6, { sled: "plank", ghost: true }]]),
   ...[0, 1].flatMap((n) => row(515 + n * 28, Object.keys(PETS).map((k, i) => [`A${901 + i}`, `${big(k)} (3 times as big as on the sled)`, 0.8, { pet: k }]).slice(n * 11, n * 11 + 11), 12)),
   ...row(575, [["E001", "Snow off the sled", 0.6, { puff: "shard" }], ["E002", "Confetti", 0.6, { puff: "party" }], ["E003", "Blue burst (a friend's present)", 0.6, { puff: "blue" }], ["E004", "Falling snow (all around you)", 0.6, {}]]),
+  ...row(618, [["I308", "Crystals, blue", 1.2, p("crystalA")], ["I309", "Crystals, purple", 1.2, p("crystalB")], ["I310", "Ice column of the cave", 2.6, p("column")], ["I311", "Icicles of the cave roof", 1, p("icicle", { up: 3.6 })], ["F508", "Street lamp", 0.6, p("lamp")], ["T109", "Big Christmas tree", 3.4, p("xtree")]]),
+  ...row(658, [["B406", "Market stall, red", 2.4, p("stallA")], ["B407", "Market stall, green", 2.4, p("stallB")], ["B408", "Market stall, blue", 2.4, p("stallC")], ["B409", "Christmas pyramid", 2.6, p("pyramid", { fan: 6.4 })], ["B410", "Wheel of the pyramid", 1.8, p("fan", { up: 0.6 })], ["B411", "Gate of the market", 8.4, p("gate")]]),
   { code: "R211", name: "Cliff", r: 4, at: [HALF + 3, 90], make: "cliff" },
 ];
 // Lines of fences across the way down the middle, to crash through.

@@ -2,7 +2,6 @@
 import { WALL, lakeAt, snow } from "./hill.js";
 import { rgb } from "./paint.js";
 export const ICE = ["#9fd4ee", "#93cae9", "#a9dcf2", "#8bc1e4", "#b4e3f5"].map(rgb);
-export const tone = (x, s, h) => (lakeAt(x, s) ? ICE[Math.floor(h * 5)] : null);
 // What stands on it and round it.
 export function lake(run, a, b, g) {
   const R = run.R; for (let i = 0; i < 2; i++) { const s = a + 48 + i * 48, x = R.pick([-1, 1]) * R.range(8, 17), kind = i ? "hut" : "rockB"; if ([-6, 0, 6].some((d) => Math.abs(x - run.clear(s + d)) < 5.5) || !run.open(x, s, 3.2, 2)) continue; run.put(kind, x, s, i ? { ry: 0, k: 0.8 } : { k: R.range(0.95, 1.1) }); run.lanes.push({ x, a: s - 14, b: s + 12, room: 2 }); }

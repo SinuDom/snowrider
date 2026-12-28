@@ -17,7 +17,9 @@
     "high": "node scripts/high.mjs",
     "phone": "node scripts/phone.mjs",
     "ride": "node scripts/ride.mjs 1 8 3000",
-    "feel": "node scripts/feel.mjs"
+    "feel": "node scripts/feel.mjs",
+    "worlds": "node scripts/worlds.mjs mix && node scripts/worlds.mjs all a && node scripts/worlds.mjs all b && for w in desert jungle moon sea candy cave; do node scripts/worlds.mjs ride $w && node scripts/worlds.mjs feel $w || exit 1; done",
+    "places": "node scripts/places.mjs feel && node scripts/places.mjs market && node scripts/places.mjs ride"
   },
   "dependencies": {
     "@fontsource/open-sans": "^5.3.1",

@@ -1,4 +1,5 @@
 // The sled breaking up. Every plank snaps clean in two, the bars come off whole, and a physics engine (cannon-es, MIT) does the rest.
+import { force } from "./worlds.js";
 import * as THREE from "three";
 import { Body, Box, ContactMaterial, Cylinder, Heightfield, LockConstraint, Material, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
 import { Tris, join, material } from "./paint.js";
@@ -17,7 +18,7 @@ function slab(x, w, a, b, thick = 0.07) { const p = along(a, x, thick / 2), q = 
 export class Wreck {
   // ground(x, s) is the height of the snow, solids what stands near by, crackle() and knock(force) are told about it.
   constructor(scene, kit, M, { v, spin, at, ground, solids, balls, walls, crackle, knock }) {
-    this.o = new THREE.Group(); scene.add(this.o); this.scene = scene; this.mat = material(THREE.DoubleSide); this.t = 0; this.crackle = crackle; const w = (this.w = new World({ gravity: new Vec3(0, -9.9, 0) })); w.solver.iterations = 14; w.defaultContactMaterial.friction = 0.3; w.defaultContactMaterial.restitution = 0.38; w.allowSleep = true; this.wood = new Material("wood"); this.snow = new Material("snow"); w.addContactMaterial(new ContactMaterial(this.wood, this.snow, { friction: 0.2, restitution: 0.24 }));
+    this.o = new THREE.Group(); scene.add(this.o); this.scene = scene; this.mat = material(THREE.DoubleSide); this.t = 0; this.crackle = crackle; const w = (this.w = new World({ gravity: new Vec3(0, -9.9 * force(-new THREE.Vector3().setFromMatrixPosition(M).z).pull, 0) })); w.solver.iterations = 14; w.defaultContactMaterial.friction = 0.3; w.defaultContactMaterial.restitution = 0.38; w.allowSleep = true; this.wood = new Material("wood"); this.snow = new Material("snow"); w.addContactMaterial(new ContactMaterial(this.wood, this.snow, { friction: 0.2, restitution: 0.24 }));
     this.rot = new THREE.Quaternion(); this.off = new THREE.Vector3(); this.M = M.clone(); M.decompose(this.off, this.rot, new THREE.Vector3()); this.bits = []; this.joints = []; this.v = v; this.spin = spin; this.knock = knock;
     const rows = kit.planks.map((p) => { const T = p.tint?.top || WOOD, ends = [0, r(1.05, 1.65), LONG], row = [];
       for (let i = 0; i < ends.length - 1; i++) { const [a, b] = [ends[i], ends[i + 1]], geo = [piece((s, u, up) => along(s, p.x + (u * p.w) / 2, up * 0.07), a, b, (s) => T[(bit(s) + p.seed + 1) % 2], p.tint?.under || "bark2", p.tint?.edge || "#6d4a43")]; if (p.rail) geo.push(piece((s, u, up) => along(s, p.rail * 0.536 + u * 0.036, -0.045 + up * 0.15), a, b, (s) => p.stripes[Math.floor(s / 0.186) % 2], p.stripes[1], p.stripes[0]));
