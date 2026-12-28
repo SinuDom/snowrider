@@ -2,7 +2,10 @@
 import { CELL, STEP, WALL, curl, curve, middle, ground, pace, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
 import { CLEAR } from "./start.js";
 import { clamp, lerp, rng, smooth } from "./util.js";
-export const FINISH = 2000, NARROW = 16, BLINK = 0.8, GHOST = 1.8, RUSH = 1.8; // metres, half the width of the valley, how many seconds you blink on the spot after a crash, how long nothing can hit you after that, and how long a strip makes you faster
+export const FINISH = 2000, NARROW = 16, BLINK = 0.8, GHOST = 1.8, RUSH = 0.7; // metres, half the width of the valley, how many seconds you blink on the spot after a crash, how long nothing can hit you after that, and how long a strip pushes you
+// How fast you go is up to how you ride. The hill gives everyone the same speed; more comes from holding into a bend close to its inside (let go and it pushes you out, the longer and tighter you held it the harder), from riding right behind the other one, and a little from a strip.
+export const tempo = (s) => lerp(28, 33, smooth(0, FINISH, s)), STRIP = 0.12, TOW = 0.15, SHARP = 0.011;
+export const grip = (x) => lerp(0.05, 0.36, smooth(2, 11, x)), out = (c) => ({ rush: 0.3 + 0.8 * c, power: 0.05 + 0.25 * c }); // how quickly the push builds up x metres towards the inside, and what you get for it
 // What there is, and how long each is. The first thing in the way comes about 34 metres in, and behind the last one there is room.
 //   slalom: three walls of trees from alternate sides; the tighter you pass their ends, the shorter your way
 //   gate: a wide way through, or a narrow one with a strip behind it
@@ -30,12 +33,12 @@ export function route(run) {
     if (kind === "gate") { at(easy, a + 34, k * WIDEST); at(quick, a + 34, -k * NARROWEST, 6); quick.push({ s: a + 56, x: -k * NARROWEST }); }
     if (kind === "logs") { at(easy, a + 34, k * 11.5, 5); at(quick, a + 34, -k * 3); quick.push({ s: a + 82, x: -k * 3 }); }
     if (kind === "island") both(a + 34, k * 8, 6); if (kind === "crack") both(a + 44, 0, 20); if (kind === "fences") both(a + 30, 0); if (kind === "village") { both(a + 54, 0, 28); }
-    if (kind === "bend") { at(easy, (a + b) / 2, k * 2, 15); quick.push({ s: a + 30, x: k * 8 }, { s: b - 26, x: k * 8.5 }); }
+    if (kind === "bend") { at(easy, (a + b) / 2, k * 2, 15); quick.push({ s: a + 30, x: k * 10 }, { s: b - 28, x: k * 10.5 }); }
   } for (const l of [easy, quick]) l.push({ s: FINISH, x: 0 }, { s: FINISH + 400, x: 0 }); run.line = easy; run.quick = quick;
 }
 export function risky(run, s) { const l = run.quick; if (!run.race || !l) return null; let i = l.length - 2; while (i > 0 && l[i].s > s) i--; return lerp(l[i].x, l[i + 1].x, smooth(l[i].s, l[i + 1].s, s)); }
 export function section(run) {
-  const R = run.R, next = run.plan.shift(), kind = next?.kind || "home", k = next?.k || 1, a = run.end, L = next?.L || 120, b = a + L, prev = sections[sections.length - 1], q = { kind, a, b, y: profile(a, prev), drop: 0, at: 3, run: 8, stops: [] }; sections.push(q);
+  const R = run.R, next = run.plan.shift(), kind = next?.kind || "home", k = next?.k || 1, a = run.end, L = next?.L || 120, b = a + L, prev = sections[sections.length - 1], q = { kind, a, b, y: profile(a, prev), drop: 0, at: 3, run: 8, stops: [], turn: next?.turn || 0 }; sections.push(q);
   // A wall from x0 to x1, with no way between its parts.
   const wall = (s, x0, x1, kinds, step = 2.5) => { const n = Math.max(1, Math.round(Math.abs(x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), e = R.pick(kinds); if (Math.abs(x) > WALL + 0.5) continue; run.put(e, x, s + (i % 2 ? 0.5 : -0.5), { k: R.range(0.95, 1.08), ...(e.startsWith("man") ? { ry: R.range(-0.5, 0.5) } : {}) }); } }, strip = (x, s) => run.pads.push({ x, s, k: 0, on: true }), look = R.pick([["pineA", "pineB"], ["manA", "manB", "manC"], ["pineA", "bareA", "bareB"]]);
   if (kind === "slalom") WALLS.forEach((d, i) => { const e = i % 2 ? k : -k; wall(a + d, -e * WALL, e * END, look); });
@@ -45,7 +48,6 @@ export function section(run) {
   if (kind === "crack") { q.void = [a + 35, a + 50]; q.floes = []; for (const e of [-1, 1]) for (const x of [WALL - 1.6, WALL - 4.4]) run.put("warning", e * x, a + 29, { ry: e * -0.15 }); }
   if (kind === "fences") for (let i = 0, n = Math.round((2 * WALL) / 3.1); i < n; i++) run.bar("fence", -WALL + 1.55 + (i * (2 * WALL - 3.1)) / (n - 1), a + 30, 1.55, 1.05, { hop: true });
   if (kind === "village") for (const [i, d] of [30, 47, 64, 81].entries()) for (const e of [-1, 1]) run.put("hut", e * (i % 2 ? 10.2 : 9.4), a + d + e * 2, { ry: 0, k: 0.85 });
-  if (kind === "bend") strip(k * 8.5, b - 30);
   if (next) dress(run, a + 3, b - 2, q, kind);
   for (const g of run.gifts) run.props.drop(g); run.gifts = []; // a race has no presents
   for (const k of [-1, 1]) for (let s = a; s < b; s += R.range(3.5, 7)) { const e = R.range(2.6, 11.5), x = k * (wallAt(s, k) + e); if (curl(s) * x < 0.7) run.props.add(R.pick(["pineA", "pineB", "pineC", "bareA", "manA"]), x, shelf(x, s) - 0.2, s, { ry: R() * 6, k: R.range(0.75, 1.1) }); } // only to look at
@@ -67,6 +69,12 @@ export function spot(run, x, s) {
 }
 // A little flag on a pole. Nothing you can hit.
 function flag(t, x, s, hue, side = 1, h = 2.1) { const y = snow(x, s) - 0.2, v = (dx, dy, dz) => [x + dx, y + dy, -s + dz], r = 0.06; for (const [a, b, c, d] of [[-r, r, r, r], [r, r, r, -r], [r, -r, -r, -r], [-r, -r, -r, r]]) t.quad(v(a, 0, b), v(c, 0, d), v(c, h, d), v(a, h, b), "#7d5247"); const A = v(side * r, h, 0), B = v(side * r, h - 0.85, 0), C = v(side * 1.15, h - 0.42, 0); t.tri(A, B, C, hue); t.tri(A, C, B, hue); }
+// Big arrows on the outer cliff of a bend, turned towards you as you come up to it: you see from far away which way it goes, on any track.
+export const ARROWS = [24, 38, 52, 66];
+export function arrow(t, q, d) {
+  const k = Math.sign(q.turn); { const s = q.a + d, th = Math.min(1, Math.abs(middle(s)[2] - middle(q.a - 5)[2]) * 0.8), W = 2.6, x = -k * (wallAt(s, -k) - 2.4), y = profile(s) + 3.2, v = (u, h, f) => [x + (u * Math.cos(th) - f * -k * Math.sin(th)), y + h, -(s + k * u * Math.sin(th) - f * Math.cos(th))], both = (a, b, c, e, hue) => { t.quad(a, b, c, e, hue); t.quad(b, a, e, c, hue); }; both(v(-W, 0, 0), v(W, 0, 0), v(W, 2.5, 0), v(-W, 2.5, 0), "#d8433c");
+    for (const c of [-1.25, 0.95]) for (const e of [-1, 1]) both(v(k * (c - 0.65), 1.25 + e * 1.05, 0.06), v(k * (c + 0.15), 1.25 + e * 1.05, 0.06), v(k * (c + 0.95), 1.25, 0.06), v(k * (c + 0.15), 1.25, 0.06), "#ffffff"); for (const u of [-W + 0.4, W - 0.4]) both(v(u - 0.12, -4, -0.05), v(u + 0.12, -4, -0.05), v(u + 0.12, 0.2, -0.05), v(u - 0.12, 0.2, -0.05), "#7d5247"); }
+}
 // Red flags along the edge of a crack.
 export const rail = (t, s) => { for (let x = -12; x <= 12; x += 4) flag(t, x, s - 0.8, "#e8453c", x < 0 ? -1 : 1, 1.7); };
 // A strip that makes you faster: a row of broad arrows on the snow, wide enough to aim for from far away.

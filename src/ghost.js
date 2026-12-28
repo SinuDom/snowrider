@@ -6,7 +6,7 @@ import { sound } from "./audio.js";
 import { FINISH, layout } from "./race.js";
 import { course, sketch } from "./map.js";
 import { clamp, lerp, smooth } from "./util.js";
-const $ = (id) => document.getElementById(id), KEY = "sled-hill-ghosts", COURSE = 1, EVERY = 0.1, N = 8, WAIT = 3.4; // COURSE: raise it when the tracks change, so old ghosts don't ride through trees. N: numbers in one moment of a recording
+const $ = (id) => document.getElementById(id), KEY = "sled-hill-ghosts", COURSE = 2, EVERY = 0.1, N = 8, WAIT = 3.4; // COURSE: raise it when the tracks change, so old ghosts don't ride through trees. N: numbers in one moment of a recording
 export const TRACKS = [101, 202, 303, 404, 505, 606];
 export function ghosts({ scene, P, begin, go, title }) {
   let all = { course: COURSE, runs: {} }; try { const l = JSON.parse(localStorage.getItem(KEY)); if (l?.course === COURSE && l.runs) all = l; } catch { /* private window */ }

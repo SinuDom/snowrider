@@ -48,7 +48,7 @@ export const sound = {
   // The start of a run: tipping over the edge, and the thump where it meets the flat.
   dive() { play("knock", 0.45, 0.85); play("wind", 0.8); }, whump(k) { play("soft", 1.5 * k, 0.8); play("step", 1.1 * k, 0.8); play("spray", 0.9 * k, 0.85); },
   // Off the edge of a rock.
-  boost() { play("soft", 1.3); play("wind", 1, 1.45); play("spray", 0.7); },
+  boost(k = 1) { play("soft", 1.3 * k); play("wind", k, 1.45); play("spray", 0.7 * k); },
   // Stars dropping onto the pile, quicker and brighter towards the end; then the bells.
   star(k) { play("chip", 1.1, 0.8 + 0.35 * k); play("tap", 0.8, 0.95 + 0.35 * k); }, tick() { play("tap", 1.3); }, cheer() { play("bells", 0.8); play("soft", 0.8); },
 };

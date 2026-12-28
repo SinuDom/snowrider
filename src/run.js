@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { CELL, EDGE_OUT, LEAN, WALL, WIDE, curve, valley, ground, land, ledgeWay, pace, rim, profile, sectionAt, sections, shelf, snow, wallAt } from "./hill.js";
 import { CLEAR } from "./start.js";
-import { FINISH, NARROW, line, pad, plan, rail, route, section } from "./race.js";
+import { ARROWS, arrow, FINISH, NARROW, line, pad, plan, rail, route, section } from "./race.js";
 import { Tris, material, rgb } from "./paint.js";
 import { clamp, lerp, rng, smooth } from "./util.js";
 const AHEAD = 300, CHUNK = 30, EDGE = 24; // fences and signs reach this far to each side
@@ -138,7 +138,7 @@ export class Run {
       for (let i = 0; i < cols.length - 1; i++) { const gap = cols[i][1] && cols[i][1] === cols[i + 1][1]; for (const C of [F, B]) for (let k = gap ? 1 : 0; k < 4; k++) t.quad(C[i][k], C[i + 1][k], C[i + 1][k + 1], C[i][k + 1], k === 3 ? "ice" : rock(), k === 3 ? "snow" : rock()); for (let k = 0; k < 3; k++) t.quad(M[k][i], M[k][i + 1], M[k + 1][i + 1], M[k + 1][i], R.pick(tint), R.pick(tint)); }
       for (const g of span.gates) { const i = cols.findIndex((c) => c[1] === g), ring = (C) => [C[i][0], C[i][1], C[i + 1][1], C[i + 2][1], C[i + 3][1], C[i + 3][0]], f = ring(F), z = ring(B), m = f.map((p, n) => { const x = (p[0] + z[n][0]) / 2; return [x + Math.sign(x - g.x) * (0.1 + 0.25 * (H(n, i, 44) + 0.5)), (p[1] + z[n][1]) / 2 + (n > 1 && n < 4 ? 0.25 * (H(n, i, 45) + 0.5) : 0), (p[2] + z[n][2]) / 2]; }); for (const [p, q] of [[f, m], [m, z]]) for (let n = 0; n < 5; n++) t.quad(p[n], p[n + 1], q[n + 1], q[n], rock(), rock()); }
     }
-    if (this.race) for (const s of [3, FINISH]) if (s >= a && s < b) line(t, s, s === FINISH); if (this.race) for (const { void: v } of sections) if (v && v[0] >= a && v[0] < b) rail(t, v[0]); for (const q of this.pads) if (q.s >= a && q.s < b) pad(t, q);
+    if (this.race) for (const s of [3, FINISH]) if (s >= a && s < b) line(t, s, s === FINISH); if (this.race) for (const { void: v } of sections) if (v && v[0] >= a && v[0] < b) rail(t, v[0]); for (const q of this.pads) if (q.s >= a && q.s < b) pad(t, q); if (this.race) for (const q of sections) if (q.kind === "bend" && q.turn) for (const d of ARROWS) if (q.a + d >= a && q.a + d < b) arrow(t, q, d);
     const o = new THREE.Mesh(t.build(), this.mat); o.frustumCulled = false; this.scene.add(o); this.chunks.push({ o, b });
   }
   update(s, dt = 0, tail = s) { // tail: how far back something is still being looked at
