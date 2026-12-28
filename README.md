@@ -9,6 +9,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a ridge of rock blocks the valley behind one: smash through the fence into a tunnel, or land on top for the presents. Tests: `scripts/rocks.mjs`.
 - **Rock pillars:** halfway up each one is a ring of snow. Jump so the edge of the sled hits it, straight on or in passing, and it throws you up and over; the nearer to the height of the snow you hit it, the higher. Hit the rock without jumping, or too low, and the sled still breaks.
 - **Frozen lake:** one of the ordinary stretches, as common as the ice islands. Ice from shore to shore, full of spikes, and the sled slides on where it was going, so turn early (`src/lake.js`). Tests: `scripts/lake.mjs`.
+- **Model room (F9, only for making the game):** every model in one big snowy room, each on its own with a code like R205, and free steering to ride round them. The codes are in `src/exhibits.js`: a new model gets the next free number, and a code never changes. The room itself is `src/room.js`, its page `public/models/`. Tests: `scripts/room.mjs`.
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next.
 - **Fences:** every fence breaks when you ride through it.
 - **Roofs:** the low cabins in the village have snow on the roof. Jump on, take the present, ride off.
@@ -33,6 +34,7 @@ npm run duo    # two browsers play together
 node scripts/race.mjs map   # the race; also wild, short, feel, duo, clock, finish and quick
 npm run ghost  # the ghost race
 npm run lake    # the frozen lake
+npm run room    # the model room
 npm run daily  # the daily hill and its list
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed

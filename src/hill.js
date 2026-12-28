@@ -8,9 +8,10 @@ export const pace = (s) => lerp(25, 36, smooth(0, 3500, s));
 const noise = (s) => Math.sin(s * 0.131) + Math.sin(s * 0.057 + 2) * 0.8;
 export const wallAt = (s, side) => WALL + noise(s + side * 40) * 1.1;
 export const sectionAt = (s) => { for (let i = sections.length - 1; i > 0; i--) if (s >= sections[i].a) return sections[i]; return sections[0]; };
-export function profile(s, q = sectionAt(s)) { const t = s - q.a; return q.y - LEAN * t - q.drop * smooth(q.at, q.at + q.run, t); }
+let even = false; export const level = (v) => { even = v; }; // level: no slope and no bumps, for the model room
+export function profile(s, q = sectionAt(s)) { if (even) return q.y; const t = s - q.a; return q.y - LEAN * t - q.drop * smooth(q.at, q.at + q.run, t); }
 // The snow as if there were no holes in it.
-export function snow(x, s) { const a = Math.abs(x); return profile(s) + 2 * smooth(WALL - 11, WALL + 1.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
+export function snow(x, s) { if (even) return profile(s); const a = Math.abs(x); return profile(s) + 2 * smooth(WALL - 11, WALL + 1.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
 // On top of the cliffs, along both sides, runs a shelf wide enough to ride on. It starts EDGE_IN metres past the wall and runs out into open snow, where a line of trees marks how far you can go.
 export const EDGE_IN = 1, EDGE_OUT = 17;
 export const rim = (s, k) => { const h = 7.6 + Math.sin(s * 0.043 + k * 2) * 2.2 + Math.sin(s * 0.13 + k) * 0.5, e = sectionAt(s).span; return e ? lerp(h, clamp(h, 7, 8.2), 1 - smooth(9, 26, Math.abs(s - e.s))) : h; }; // level with a bridge where one meets it

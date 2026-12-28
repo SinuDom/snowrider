@@ -1,0 +1,12 @@
+// The sky, and the sign by the start with your best score on it.
+import * as THREE from "three";
+import { facet, join, material } from "./paint.js";
+export function sky(scene) {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: "varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}", fragmentShader: "varying vec3 p;void main(){float e=normalize(p).y;vec3 c=mix(vec3(.80,.84,.79),vec3(.47,.58,.70),smoothstep(-.06,.07,e));c=mix(c,vec3(.335,.435,.585),smoothstep(.03,.24,e));c=mix(c,vec3(.215,.285,.42),smoothstep(.2,.85,e));gl_FragColor=vec4(c,1.);}" })); dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
+}
+export function board(scene) {
+  const board = document.createElement("canvas"); board.width = 768; board.height = 448; const tex = new THREE.CanvasTexture(board); tex.anisotropy = 4;
+  const sign = new THREE.Group(); sign.add(new THREE.Mesh(join([facet(new THREE.BoxGeometry(4.0, 0.24, 0.3), "bark", { p: [0, 3.95, 0], jit: 0.05 }), facet(new THREE.BoxGeometry(4.0, 0.24, 0.3), "bark", { p: [0, 1.62, 0], jit: 0.05 }), ...[-1, 1].flatMap((k) => [facet(new THREE.BoxGeometry(0.26, 2.5, 0.3), "bark", { p: [k * 1.95, 2.8, 0], jit: 0.04 }), facet(new THREE.BoxGeometry(0.28, 2.6, 0.28), "bark2", { p: [k * 1.45, 0.4, -0.05], jit: 0.04 }), facet(new THREE.IcosahedronGeometry(0.55, 0), "rock", { p: [k * 1.45, 0, 0.1], jit: 0.12, s: [1.3, 0.8, 1] })])]), material(THREE.DoubleSide)), new THREE.Mesh(new THREE.PlaneGeometry(3.75, 2.2).translate(0, 2.79, 0.08), new THREE.MeshBasicMaterial({ map: tex }))); scene.add(sign);
+  function letter({ best, plays }) { const g = board.getContext("2d"); g.fillStyle = "#b08a57"; g.fillRect(0, 0, 768, 448); g.strokeStyle = "#7d5a3a"; g.lineWidth = 5; for (const y of [150, 300]) { g.beginPath(); g.moveTo(0, y); g.lineTo(768, y + 8); g.stroke(); } g.fillStyle = "#9db6e6"; for (const x of [34, 734]) for (const y of [70, 225, 380]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } g.textAlign = "center"; g.lineJoin = "round"; const put = (t, x, y, px) => { g.font = `800 ${px}px "Open Sans"`; g.lineWidth = px * 0.17; g.strokeStyle = "#1a1d28"; g.strokeText(t, x, y); g.fillStyle = "#e9edf5"; g.fillText(t, x, y); }; put(best, 235, 235, 190); put("Best", 235, 350, 84); put(plays, 555, 215, 128); put("Runs", 555, 320, 70); tex.needsUpdate = true; }
+  return { sign, letter };
+}

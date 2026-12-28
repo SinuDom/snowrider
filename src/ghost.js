@@ -8,11 +8,13 @@ import { course, sketch } from "./map.js";
 import { clamp, lerp, smooth } from "./util.js";
 const $ = (id) => document.getElementById(id), KEY = "sled-hill-ghosts", COURSE = 2, EVERY = 0.1, N = 8, WAIT = 3.4; // COURSE: raise it when the tracks change, so old ghosts don't ride through trees. N: numbers in one moment of a recording
 export const TRACKS = [101, 202, 303, 404, 505, 606];
+// What a ghost is made of: blue, and you can see through it.
+export function blue() { const mat = material(THREE.DoubleSide), faint = { value: 0.5 }; mat.uniforms = { ...mat.uniforms, uFaint: faint }; mat.transparent = true; mat.fragmentShader = mat.fragmentShader.replace("void main(){", "uniform float uFaint;void main(){").replace(/gl_FragColor=vec4\((.*),1\.\);\}\s*$/, "gl_FragColor=vec4(mix($1,vec3(.16,.47,1.),.7),uFaint);}"); return { mat, faint }; }
 export function ghosts({ scene, P, begin, go, title }) {
   let all = { course: COURSE, runs: {} }; try { const l = JSON.parse(localStorage.getItem(KEY)); if (l?.course === COURSE && l.runs) all = l; } catch { /* private window */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* no room: it still counts until you leave */ } }, sec = (v) => `${v.toFixed(2)} s`;
   // The ghost: a plain sled in pale blue you can see through, fainter when you are inside it.
-  const sled = new Sled(scene), ghostly = material(THREE.DoubleSide), faint = { value: 0.5 }; ghostly.uniforms = { ...ghostly.uniforms, uFaint: faint }; ghostly.transparent = true; ghostly.fragmentShader = ghostly.fragmentShader.replace("void main(){", "uniform float uFaint;void main(){").replace(/gl_FragColor=vec4\((.*),1\.\);\}\s*$/, "gl_FragColor=vec4(mix($1,vec3(.16,.47,1.),.7),uFaint);}"); sled.root.traverse((m) => { if (m.isMesh) m.material = ghostly; }); sled.root.visible = false;
+  const sled = new Sled(scene), { mat: ghostly, faint } = blue(); sled.root.traverse((m) => { if (m.isMesh) m.material = ghostly; }); sled.root.visible = false;
   let view = "", track = 0, t = 0, next = 0, rec = [], best = null, count = 0, lamp = "", after = 0, drawn = false, said = "";
   const light = (c) => { if (c === lamp) return; lamp = c; if (c) document.body.dataset.light = c; else delete document.body.dataset.light; };
   const show = (v) => { view = v; if (v) document.body.dataset.ghost = v; else delete document.body.dataset.ghost; for (const [id, k] of [["ghosts", "pick"], ["gsum", "sum"]]) $(id).inert = v !== k; };

@@ -9,6 +9,7 @@
     "test": "npm run build && node scripts/test.mjs",
     "duo": "node scripts/duo.mjs",
     "daily": "node scripts/daily.mjs",
+    "room": "node scripts/room.mjs all && node scripts/room.mjs ride && node scripts/room.mjs doors",
     "lake": "node scripts/lake.mjs often && node scripts/lake.mjs feel",
     "ghost": "node scripts/ghost.mjs",
     "rocks": "node scripts/rocks.mjs",
