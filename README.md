@@ -7,7 +7,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **Steering:** the sled only turns, it never sidesteps. The turn builds up and swings on after you let go, steering back undoes it quickly, the view trails behind and leans into it.
 - **The start:** every run tips over the edge and slides down the drop up to normal riding speed (`src/start.js`).
 - **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a ridge of rock blocks the valley behind one: smash through the fence into a tunnel, or land on top for the presents. Tests: `scripts/rocks.mjs`.
-- **Rock pillars:** halfway up each one is a ring of snow. Jump past so the edge of the sled comes down on it and it throws you up, higher the cleaner you hit it. Ride straight into the pillar and the sled still breaks.
+- **Rock pillars:** halfway up each one is a ring of snow. Jump so the edge of the sled hits it, straight on or in passing, and it throws you up and over; the nearer to the height of the snow you hit it, the higher. Hit the rock without jumping, or too low, and the sled still breaks.
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next.
 - **Fences:** every fence breaks when you ride through it.
 - **Roofs:** the low cabins in the village have snow on the roof. Jump on, take the present, ride off.
