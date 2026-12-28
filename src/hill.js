@@ -13,9 +13,14 @@ export function profile(s, q = sectionAt(s)) { const t = s - q.a; return q.y - L
 export function snow(x, s) { const a = Math.abs(x); return profile(s) + 2 * smooth(WALL - 11, WALL + 1.5, a) + 0.16 * Math.sin(x * 0.33 + s * 0.11) * Math.min(1, Math.max(0, s / 30)); }
 // On top of the cliffs, along both sides, runs a shelf wide enough to ride on. It starts EDGE_IN metres past the wall and runs out into open snow, where a line of trees marks how far you can go.
 export const EDGE_IN = 1, EDGE_OUT = 17;
-export const rim = (s, k) => { const h = 7.6 + Math.sin(s * 0.043 + k * 2) * 2.2 + Math.sin(s * 0.13 + k) * 0.5, e = sectionAt(s).span; return e ? lerp(h, clamp(h, 7, 8.2), 1 - smooth(9, 26, Math.abs(s - e.s))) : h; }; // level with a bridge where one meets it
+export const rim = (s, k) => { const h = 7.6 + Math.sin(s * 0.043 + k * 2) * 2.2 + Math.sin(s * 0.13 + k) * 0.5, { span: e, cave: c } = sectionAt(s); return e ? lerp(h, clamp(h, 7, 8.2), 1 - smooth(9, 26, Math.abs(s - e.s))) : c ? lerp(h, clamp(h, 6.8, 8), smooth(c[0] - 14, c[0] - 2, s) * (1 - smooth(c[1] + 2, c[1] + 14, s))) : h; }; // level with a bridge where one meets it, and low enough in the cave
 export const shelf = (x, s) => { const k = x < 0 ? -1 : 1; return profile(s) + rim(s, k) + 0.55 + 0.12 * (Math.abs(x) - wallAt(s, k) - 1.2); };
 export const past = (x, s) => Math.abs(x) - wallAt(s, x < 0 ? -1 : 1); // how far outside the valley wall
+// The frozen lake: ice from shore to shore, in the middle of its part of the valley. more: how far inside it must be.
+export function lakeAt(x, s, more = 0) { const q = sectionAt(s).lake; if (!q || s < q[0] || s > q[1]) return false; const e = Math.min(s - q[0], q[1] - s), k = x < 0 ? -1 : 1; return Math.abs(x) < (WALL - 4.8 + 1.5 * Math.sin(s * 0.11 + k) + Math.sin(s * 0.27 + k * 2)) * Math.sqrt(clamp(e / 22, 0, 1)) - more; }
+// The roof of the ice cave, high enough over the cliff tops to ride along them.
+export const roof = (x, s) => profile(s) + 19.5 + 1.2 * Math.sin(s * 0.09 + x * 0.05) + 0.8 * Math.sin(x * 0.21 + s * 0.04) - 3.6 * smooth(WALL - 4, WALL + EDGE_OUT + 3, Math.abs(x));
+export const under = (s) => { const c = sectionAt(s).cave; return !!c && s > c[0] && s < c[1]; };
 // The way through up there that is always clear, in metres past the wall.
 export const ledgeWay = (s, k) => 8.5 + 3 * Math.sin(s * 0.021 + k * 1.7) + 1.2 * Math.sin(s * 0.05 + k);
 export const land = (x, s) => (past(x, s) > EDGE_IN ? shelf(x, s) : snow(x, s)); // snow, up there or down here

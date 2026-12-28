@@ -8,6 +8,7 @@ A first-person sledding game for the browser. You ride a plank toboggan down a s
 - **The start:** every run tips over the edge and slides down the drop up to normal riding speed (`src/start.js`).
 - **Double rocks:** come down right on the edge between the two halves and you are thrown sky-high. Rarely, a ridge of rock blocks the valley behind one: smash through the fence into a tunnel, or land on top for the presents. Tests: `scripts/rocks.mjs`.
 - **Rock pillars:** halfway up each one is a ring of snow. Jump so the edge of the sled hits it, straight on or in passing, and it throws you up and over; the nearer to the height of the snow you hit it, the higher. Hit the rock without jumping, or too low, and the sled still breaks.
+- **Three places:** a few hundred metres down you come to the first of them, then ordinary hill, then the next, in another order on every hill. On the *frozen lake* the sled slides on where it was going, so turn early. The *ice cave* has a roof over the whole valley and is lit only by its crystals. For the *village at night* the sky slowly turns dark, with stars, a moon, lit windows, lamps and strings of lights across the street.
 - **Snow stones:** the big round stones over the drop are too far apart to glide across. Jump from one to the next.
 - **Fences:** every fence breaks when you ride through it.
 - **Roofs:** the low cabins in the village have snow on the roof. Jump on, take the present, ride off.
@@ -31,12 +32,13 @@ npm run phone  # touch, turning, and rescue when a phone's graphics fail
 npm run duo    # two browsers play together
 node scripts/race.mjs map   # the race; also wild, short, feel, duo, clock, finish and quick
 npm run ghost  # the ghost race
+npm run places  # the lake, the cave and the village at night
 npm run daily  # the daily hill and its list
 npm run ride   # autopilot over eight courses
 npm run feel   # measures turning, jump and speed
 ```
 
-Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/race.js` the race · `src/daily.js` the daily hill · `src/ghost.js` the ghost race · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
+Where things are: `src/main.js` riding, camera, controls, screens · `src/run.js` what lies ahead · `src/hill.js` the shape of the hill · `src/models.js`, `src/sled.js`, `src/craft.js`, `src/cute.js`, `src/brick.js` the things on it · `src/xmas.js` the Christmas sled · `src/shop.js` the shop · `src/duo.js` playing together · `src/race.js` the race · `src/daily.js` the daily hill · `src/places.js` the lake, the cave and the village at night · `src/ghost.js` the ghost race · `src/link.js` the connection · `scripts/shop-art.mjs` its pictures · `src/gfx.js` getting a picture on every phone · `src/paint.js` colours and the one flat material · `src/fx.js` flakes, spray, confetti · `src/audio.js` all sound.
 
 The look and handling follow Snow Rider 3D. All models and code here are original and nothing is taken from that game. The snow and wind under the sled are made in code; every other sound is a public-domain recording (`src/sfx`). Typeface: Open Sans (OFL).
 
