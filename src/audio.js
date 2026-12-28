@@ -5,7 +5,7 @@ import jingle1 from "./sfx/jingle1.mp3"; import jingle2 from "./sfx/jingle2.mp3"
 import snow0 from "./sfx/snow0.mp3"; import snow1 from "./sfx/snow1.mp3"; import snow3 from "./sfx/snow3.mp3"; import soft0 from "./sfx/soft0.mp3"; import soft1 from "./sfx/soft1.mp3"; import soft3 from "./sfx/soft3.mp3"; import spray from "./sfx/spray.mp3"; import wind from "./sfx/wind.mp3";
 import brick1 from "./sfx/brick1.mp3"; import brick2 from "./sfx/brick2.mp3"; import brick3 from "./sfx/brick3.mp3"; import brick4 from "./sfx/brick4.mp3"; import brick5 from "./sfx/brick5.mp3"; import spill1 from "./sfx/spill1.mp3"; import spill2 from "./sfx/spill2.mp3";
 const TAPES = { brick: [brick1, brick2, brick3, brick4, brick5], spill: [spill1, spill2], smash: [hit1, hit2, hit3, hit4], knock: [knock1, knock2, knock3], crack: [crack1, crack2, crack3, crack4, crack5], tap: [tap1, tap2, tap3], jingle: [jingle1, jingle2, jingle3], bells: [bells], ting: [ting], chip: [chip1, chip2, chip3], step: [snow0, snow1, snow3], soft: [soft0, soft1, soft3], spray: [spray], wind: [wind] }, S = {};
-let C, out, tone, side, on = true, L = {};
+let C, out, mask, tone, side, on = true, L = {};
 // The long snow sounds take a second or more to work out on a phone, so they are made bit by bit while the start screen is up.
 const SR = 44100, SEC = 11, made = {}; function* stereo(sec, f, fade = 0) { const n = Math.floor(SR * sec), both = []; for (let c = 0; c < 2; c++) { const d = new Float32Array(n); yield* f(d); for (let i = 0; i < fade; i++) { const t = i / fade; d[i] = d[i] * Math.sqrt(t) + d[n - fade + i] * Math.sqrt(1 - t); } both.push(d.subarray(0, n - fade)); } return both; }
 function* cook() {
@@ -25,7 +25,7 @@ export const sound = {
   // Phones only let sound begin when a finger comes up, and take it away again after a call.
   wake() { if (C && C.state !== "running") C.resume()?.catch?.(() => {}); },
   start() {
-    if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const calm = C.createGain(); calm.gain.value = 0.32; const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); { const d = C.createDelay(0.5), f = C.createGain(), low = C.createBiquadFilter(), wet = C.createGain(); d.delayTime.value = 0.13; f.gain.value = 0.45; low.type = "lowpass"; low.frequency.value = 1700; wet.gain.value = 0; out.connect(wet).connect(d).connect(low).connect(f).connect(d); low.connect(c); L.cave = wet.gain; } /* the echo in the cave */ out.connect(c).connect(lid).connect(calm).connect(C.destination);
+    if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = on ? 1 : 0; const c = C.createDynamicsCompressor(); c.threshold.value = -8; c.ratio.value = 14; c.attack.value = 0.002; const calm = C.createGain(); calm.gain.value = 0.32; mask = C.createBiquadFilter(); mask.type = "lowpass"; mask.frequency.value = 20000; mask.Q.value = 0.4; /* under water and on the moon everything sounds dull */ const lid = C.createWaveShaper(); lid.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) * 0.95); { const d = C.createDelay(0.5), f = C.createGain(), low = C.createBiquadFilter(), wet = C.createGain(); d.delayTime.value = 0.13; f.gain.value = 0.45; low.type = "lowpass"; low.frequency.value = 1700; wet.gain.value = 0; out.connect(wet).connect(d).connect(low).connect(f).connect(d); low.connect(c); L.cave = wet.gain; } /* the echo in the cave */ out.connect(mask).connect(c).connect(lid).connect(calm).connect(C.destination);
       for (const [k, all] of Object.entries(TAPES)) { S[k] = []; for (const b of all) C.decodeAudioData(b.slice().buffer, (d) => S[k].push(d), () => {}); }
       // Snow under wood: a deep, uneven grinding body, crunches that ride on its bumps, and a soft hush that shifts as the snow changes.
       if (!pot) hook(); else this.warm(); }
@@ -44,6 +44,9 @@ export const sound = {
   // Through a fence. k: how near it is. Two rails side by side count as one.
   fence(k = 1) { if (!C || k < 0.05 || C.currentTime - (this.broke?.t ?? -9) < 0.12) return; this.broke = { t: C.currentTime, k: 0.7 * k }; /* the snow makes room for it */ play("smash", 1.15 * k); },
   // A plank coming down on the snow.
+  ear(f) { if (mask && Math.abs(f - (this.heard || 20000)) > 5) { this.heard = f; mask.frequency.setTargetAtTime(f, C.currentTime, 0.08); } },
+  gate() { play("wind", 0.9, 0.8); play("soft", 1.2, 0.7); play("spray", 0.6, 0.8); },
+  boing() { play("soft", 1.1, 1.5); play("tap", 0.5, 0.55); }, 
   oof(k = 1) { if (k > 0.05) { play("soft", 1.5 * k, 1.25); play("step", 0.9 * k, 0.7); play("spray", 0.45 * k, 1.1); } }, flop(k) { if (k > 0.05) { play("soft", 0.9 * k, 1.1); play("step", 0.6 * k, 0.85); } },
   plank(k) { if (!C || k < 0.05 || C.currentTime - (this.fell || 0) < 0.06) return; this.fell = C.currentTime; play("knock", 0.5 * k); },
   // The start of a run: tipping over the edge, and the thump where it meets the flat.

@@ -1,22 +1,17 @@
 // Places you come through on the way down: a frozen lake where the sled slides, an ice cave lit by crystals, a village at night, and a Christmas market at night, full of people. They come in another order on every hill, with ordinary hill in between.
 import { EDGE_OUT, WALL, lakeAt, profile, roof, sectionAt, sections, shelf, snow } from "./hill.js";
-import { rgb, uni } from "./paint.js";
+import { rgb, uni } from "./paint.js"; import { chocolate, ownTone } from "./worlds.js";
 import { GATE } from "./models.js";
 import { clamp, lerp, smooth } from "./util.js";
-export const LONG = { lake: 180, cave: 180, night: 240, market: 380 }, DUSK = 110; // metres; DUSK: how long it takes to get dark
-const WARM = [1.35, 0.72, 0.16], BLUE = [0.3, 1.25, 1.5], VIOLET = [1.1, 0.6, 1.5], OWN = [0.62, 0.62, 0.58];
+export const LONG = { lake: 180, night: 240, market: 380 }, DUSK = 110; // metres; DUSK: how long it takes to get dark
+const WARM = [1.35, 0.72, 0.16], OWN = [0.62, 0.62, 0.58];
 // Room to come down after a big jump from just before.
 const busy = (run, x, s, r) => run.lanes.some((l) => s > l.a && s < l.b && Math.abs(x - l.x) < r + (l.room || 3.5));
 export function place(run, kind) {
-  const R = run.R, a = run.end, L = LONG[kind], b = a + L, q = { kind, a, b, y: profile(a, sections.at(-1)), drop: 0, at: 3, run: 8, stops: [] }, hard = clamp(run.n / 16, 0, 1), g = (x) => x * lerp(1.2, 1.02, hard); if (kind === "lake") q.lake = [a + 10, b - 8]; if (kind === "cave") q.cave = [a + 15, b - 15]; sections.push(q); run.way(b); run.lanes = run.lanes.filter((l) => l.b > a);
+  const R = run.R, a = run.end, L = LONG[kind], b = a + L, q = { kind, a, b, y: profile(a, sections.at(-1)), drop: 0, at: 3, run: 8, stops: [] }, hard = clamp(run.n / 16, 0, 1), g = (x) => x * lerp(1.2, 1.02, hard); if (kind === "lake") q.lake = [a + 10, b - 8]; sections.push(q); run.way(b); run.lanes = run.lanes.filter((l) => l.b > a);
   if (kind === "lake") {
     for (let i = 0; i < 3; i++) { const s = a + 45 + i * 45, k = R.pick([-1, 1]), x = k * R.range(8, 17); if (!busy(run, x, s, 3.2) && [-6, 0, 6].every((d) => Math.abs(x - run.clear(s + d)) > 5.5)) { run.put(i === 1 ? "hut" : "rockB", x, s, i === 1 ? { ry: 0, k: 0.8 } : { k: R.range(0.95, 1.1) }); run.lanes.push({ x, a: s - 14, b: s + 12, room: 2 }); } }
     run.field(["shardA", "shardB"], a + 24, b - 10, g(8.2), { room: 2.7, lo: 0.8, hi: 1.25 }); run.field(["pineA", "pineB", "rockA", "stumpA"], a + 4, b, 6, { only: (x, s) => !lakeAt(x, s, -1.5) });
-  }
-  if (kind === "cave") {
-    run.caves.push({ a: q.cave[0], b: q.cave[1] }); const lit = []; run.field(["column"], a + 30, b - 26, g(15), { room: 3, lo: 0.8, hi: 1.15, tilt: 0 }); const from = run.solid.length; run.field(["crystalA", "crystalB", "crystalA", "crystalB", "rockA"], a + 24, b - 8, g(8.4), { room: 2.4, lo: 0.8, hi: 1.35 });
-    for (const o of run.solid.slice(from).sort((m, n) => m.s - n.s)) if (o.kind.startsWith("crystal") && (!lit.length || o.s - lit.at(-1) > 11)) { lit.push(o.s); run.lamps.push({ x: o.x, y: o.it.y + 1.6, s: o.s, r: 13, c: o.kind === "crystalA" ? BLUE : VIOLET }); }
-    for (let s = q.cave[0] + 3; s < q.cave[1] - 2; s += R.range(2, 4)) { const x = R.range(-1, 1) * (WALL + 8); run.props.add("icicle", x, roof(x, s) + 0.5, s, { k: R.range(0.7, 1.9), ry: R() * 6 }); }
   }
   if (kind === "night") {
     run.nights.push({ a, b }); const ends = [];
@@ -47,18 +42,18 @@ function market(run, q, a, b, hard) {
   run.field(["pineA", "pineB", "pineC", "manA", "barrel", "manB"], a + 20, b - 4, 7.5 * lerp(1.15, 1, hard), { room: 2, only: (x, s) => Math.abs(x - mid(s)) > 14 });
 }
 // What a piece of the hill is made of there: a colour, or nothing if it is ordinary.
-const ICE = ["#9fd4ee", "#93cae9", "#a9dcf2", "#8bc1e4", "#b4e3f5"].map(rgb), FLOOR = ["#dff3ff", "#cfe9fb", "#c3e2f8", "#eaf8ff"].map(rgb);
-export const tone = (x, s, h) => (lakeAt(x, s) ? ICE[Math.floor(h * 5)] : sectionAt(s).cave && s > sectionAt(s).cave[0] ? FLOOR[Math.floor(h * 4)] : null);
+const ICE = ["#9fd4ee", "#93cae9", "#a9dcf2", "#8bc1e4", "#b4e3f5"].map(rgb);
+export const tone = (x, s, h) => (lakeAt(x, s) ? (sectionAt(s).lava ? chocolate(h) : ICE[Math.floor(h * 5)]) : ownTone(x, s, h));
 // The parts of a place that are neither snow nor things standing on it.
 export function furnish(t, q, a, b, H) {
-  if (q.lake) for (let i = 0; i < 40; i++) { // cracks in the ice
+  if (q.lake && !q.lava) for (let i = 0; i < 40; i++) { // cracks in the ice
     const h = (n) => H(i, q.a | 0, n) + 0.5; let s = q.lake[0] + 8 + h(1) * (q.b - q.a - 34), x = (h(2) * 2 - 1) * (WALL - 9), way = h(3) * 6.28; if (s < a || s >= b) continue; for (let n = 0; n < 5; n++) { const l = 1 + h(10 + n) * 2.6, x2 = x + Math.sin(way) * l, s2 = s + Math.cos(way) * l, w = 0.065 * (1 - n / 6), c = Math.cos(way) * w, e = Math.sin(way) * w; if (!lakeAt(x2, s2, 0.5) || !lakeAt(x, s, 0.5)) break; t.quad([x - c, snow(x, s) + 0.09, -s - e], [x2 - c, snow(x2, s2) + 0.09, -s2 - e], [x2 + c, snow(x2, s2) + 0.09, -s2 + e], [x + c, snow(x, s) + 0.09, -s + e], "#e9f9ff"); x = x2; s = s2; way += (h(20 + n) - 0.5) * 1.9; }
   }
   if (q.cave) { // a roof from one side to the other, and a mountain in front of it and behind
     const [c0, c1] = q.cave, X = [-1, -0.82, -0.62, -0.42, -0.21, 0, 0.21, 0.42, 0.62, 0.82, 1].map((u) => u * (WALL + EDGE_OUT + 3)), hue = (i, j, n) => ["#7f9cc4", "#7390ba", "#8caad0", "#6a86b0"][Math.floor((H(i, j, n) + 0.5) * 4)], up = (i, j) => { const s = c0 + j * 5, x = X[i] + H(i, j, 60) * 2.4 * (i % 10 ? 1 : 0); return [x, roof(x, s) + H(i, j, 61) * 1.6, -s - (j && s < c1 ? H(i, j, 62) * 1.6 : 0)]; }, foot = (k, j) => { const s = c0 + j * 5, x = k * (WALL + EDGE_OUT + 4 + H(k, j, 63) * 1.5); return [x, shelf(x, s) - 1, -s]; };
-    const N = Math.round((c1 - c0) / 5); for (let j = 0; j < N; j++) { const s = c0 + j * 5; if (s < a || s >= b) continue; for (let i = 0; i < 10; i++) t.quad(up(i, j), up(i + 1, j), up(i + 1, j + 1), up(i, j + 1), hue(i, j, 64), hue(i, j, 65)); for (const [k, i] of [[-1, 0], [1, 10]]) t.quad(foot(k, j), up(i, j), up(i, j + 1), foot(k, j + 1), hue(i, j, 66), hue(i, j, 67)); }
-    for (const [c, j, e] of [[c0, 0, -1], [c1, N, 1]]) if (c >= a && c < b) { // the face: round the opening, rock up to a jagged ridge with snow on it, and out to both sides
-      const rock = (n, m) => (H(n, m, 70) > 0 ? "rock" : "rock2"), y = profile(c), rows = X.map((x, i) => { const u = up(i, j), d = (n, z) => -(c + e * z) + H(i, n + e, 71) * 1.4, top = 27 + H(i, e, 72) * 7 - Math.abs(x) * 0.06; return [u, [x + H(i, e, 73) * 2, lerp(u[1], y + top, 0.45), d(1, 1.6)], [x + H(i, e, 74) * 2, y + top - 1.2, d(2, 0.4)], [x, y + top, d(2, -1.5)]]; }), out = (k) => [0, 1, 2, 3].map((n) => { const x = k * (WALL + EDGE_OUT + 34), h = [-6, 5, 13, 14][n]; return [x, shelf(x, c) + h - 4, -c]; }), side = (k) => { const x = k * (WALL + EDGE_OUT + 3), f = shelf(x, c) - 1.5; return [[x, f, -c], [x + k * 2, f + 4, -(c + e * 1.6)], rows[k < 0 ? 0 : 10][2], rows[k < 0 ? 0 : 10][3]]; };
+    const N = Math.round((c1 - c0) / 5); for (let j = Math.max(0, Math.floor((Math.max(a, q.a) - c0) / 5) - 1); j < Math.min(N, Math.ceil((Math.min(b, q.b) - c0) / 5) + 1); j++) { const s = c0 + j * 5; if (s < a || s >= b || s < q.a || s >= q.b) continue; for (let i = 0; i < 10; i++) t.quad(up(i, j), up(i + 1, j), up(i + 1, j + 1), up(i, j + 1), hue(i, j, 64), hue(i, j, 65)); for (const [k, i] of [[-1, 0], [1, 10]]) t.quad(foot(k, j), up(i, j), up(i, j + 1), foot(k, j + 1), hue(i, j, 66), hue(i, j, 67)); }
+    for (const [c, j, e] of [[c0, 0, -1], [c1, N, 1]]) if (c >= a && c < b && c >= q.a && c < q.b) { // the face: round the opening, rock up to a jagged ridge with snow on it, and out to both sides
+      const rock = (n, m) => (H(n, m, 70) > 0 ? "rock" : "rock2"), y = profile(c), rows = X.map((x, i) => { const u = up(i, j), d = (n, z) => -(c + e * z) + H(i, n + e, 71) * 1.4, top = 34 + H(i, e, 72) * 7 - Math.abs(x) * 0.06; return [u, [x + H(i, e, 73) * 2, lerp(u[1], y + top, 0.45), d(1, 1.6)], [x + H(i, e, 74) * 2, y + top - 1.2, d(2, 0.4)], [x, y + top, d(2, -1.5)]]; }), out = (k) => [0, 1, 2, 3].map((n) => { const x = k * (WALL + EDGE_OUT + 34), h = [-6, 5, 13, 14][n]; return [x, shelf(x, c) + h - 4, -c]; }), side = (k) => { const x = k * (WALL + EDGE_OUT + 3), f = shelf(x, c) - 1.5; return [[x, f, -c], [x + k * 2, f + 4, -(c + e * 1.6)], rows[k < 0 ? 0 : 10][2], rows[k < 0 ? 0 : 10][3]]; };
       const all = [out(-1), side(-1)], end = [side(1), out(1)]; const join = (A, B, n) => { for (let m = 0; m < 3; m++) t.quad(A[m], B[m], B[m + 1], A[m + 1], m === 2 ? "snow" : rock(n, m), m === 2 ? "#f1feff" : rock(n, m + 5)); }; join(all[0], all[1], 20); join(end[0], end[1], 21); for (let i = 0; i < 10; i++) join(rows[i], rows[i + 1], i); for (const [S, r] of [[all[1], rows[0]], [end[0], rows[10]]]) { t.quad(S[0], r[0], r[1], S[1], "rock", "rock2"); t.quad(S[1], r[1], r[2], S[2], "rock2", "rock"); }
     }
   }
