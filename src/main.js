@@ -4,12 +4,14 @@ import { check, phone, plain, renderer } from "./gfx.js";
 import { Props } from "./models.js";
 import { Sled } from "./sled.js";
 import { Fx } from "./fx.js";
-import { facing } from "./paint.js";
+import { facing, rgb } from "./paint.js";
 import { EDGE_IN, EDGE_OUT, WALL, bend, curl, lakeAt, middle, warp, ground, land as snow, ledgeWay, pace, past, profile, sections, shelf, wallAt } from "./hill.js";
 import { sound } from "./audio.js";
 import { PETS } from "./pets.js";
 import { shop } from "./shop.js";
 import { board, sky as dome } from "./scenery.js";
+import { clock, shine } from "./night.js";
+import { light, sparks } from "./fire.js";
 import { dailyHill } from "./daily.js";
 import { ghosts } from "./ghost.js";
 import { together } from "./duo.js";
@@ -20,10 +22,10 @@ const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location
 const TURN = 1.5, PULL = 2.4, GRAV = 9.9, LIFT = 5.8, KEY = "sled-hill"; let save = { best: 0, plays: 0, gifts: 0, sound: true }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* private window */ } const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 const R = renderer($("view"), debug); R.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene); cam.rotation.order = "YXZ"; scene.onBeforeRender = (r, s, c) => facing(c);
-dome(scene);
+dome(scene); light(R);
 let ratio = Math.min(devicePixelRatio || 1, plain ? 1.5 : 2), tall = false, wide = 0; function size() { const w = Math.max(1, $("view").clientWidth || innerWidth), h = Math.max(1, $("view").clientHeight || innerHeight); tall = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = (tall ? 78 : 62) + wide; cam.updateProjectionMatrix(); } addEventListener("resize", size); addEventListener("orientationchange", () => setTimeout(size, 350)); if (window.ResizeObserver) { new ResizeObserver(() => size()).observe($("view")); } size();
 
-const { sign, letter } = board(scene);
+const { sign, letter } = board(scene), EMBER = rgb("lit:#ffab4d");
 
 const P = {}, eye = new THREE.Vector3(), aim = new THREE.Euler(0, 0, 0, "YXZ"), up = new THREE.Vector3(), back = new THREE.Vector3(), q4 = new THREE.Quaternion(), q5 = new THREE.Quaternion();
 let low = false, sky = 0, mode = "title", time = 0, slide = 1, endT = 0, bump = 0, bumpV = 0, auto = false, shown = 0, steps = 0, party = false;
@@ -158,7 +160,7 @@ const lift = () => { if (P.air || P.deck || P.s > 70) return 0; const t = Math.t
 /* ---------- each frame ---------- */
 function step(real) {
   if (mode === "pause") return; time += real; if (mode === "ride") { const n = Math.ceil(real / 0.008); for (let i = 0; i < n && mode === "ride"; i++) ride(real / n); slide = Math.min(1, slide + real / (low ? 1.25 : 1.1)); }
-  duo.move(real); ghost.move(real); const here = duo.focus; run.update(here, real, duo.tail); for (const f of run.fires) { f.k = 1 + Math.sin(time * 13 + f.s) * 0.07; f.ry += real * 1.5; props.touch(f); } for (const g of run.gifts) if (g.s < here + 60) { g.ry += real * 1.4; props.touch(g); }
+  duo.move(real); ghost.move(real); const here = duo.focus; run.update(here, real, duo.tail); sparks(run.fires, real, here, fx, EMBER); for (const g of run.gifts) if (g.s < here + 60) { g.ry += real * 1.4; props.touch(g); }
   if (mode !== "over") {
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw), L = snow(P.x - c * 0.6, P.s + s * 0.6), K = snow(P.x + c * 0.6, P.s - s * 0.6); if (mode === "title") P.slope = -0.05;
     P.pitch = damp(P.pitch, P.air ? clamp(Math.atan2(P.vy, P.v) * 0.75, -0.3, 0.3) : Math.atan(P.slope ?? -0.1), P.air ? 2.6 : P.s < 70 ? 40 : 13, real); P.roll = damp(P.roll, P.air ? P.roll : P.deck ? Math.atan(-(P.deck.deck.pitch || 0) * clamp((P.x - P.deck.x) / 0.6, -1, 1)) : Math.abs(K - L) > 1.5 ? 0 : Math.atan((K - L) / 1.2), 9, real); P.lean = damp(P.lean, -P.rate * 0.07, 12, real);
@@ -172,7 +174,7 @@ function step(real) {
     endT += real; if (!duo.film(real, endT - shot.at)) watch(real); if (endT > shot.at + SHOW) document.body.removeAttribute("data-crash");
     const T = [1.35, 1.6, 1.85, 2.1]; while (!duo.on && steps < 4 && endT > shot.at + T[steps]) { document.querySelectorAll("#over [data-n]")[steps]?.classList.add("in"); if (steps < 3) sound.tick(); steps++; if (steps === 1 && party) { sound.cheer(); back.set(0, 0, -1).applyQuaternion(cam.quaternion); for (let i = 0; i < 90; i++) fx.party(eye.x + back.x * 2.4 + r1() * 1.6, eye.y + r1() * 0.5 - 0.3, eye.z + back.z * 2.4 + r1() * 1.6, r1() * 2.6, 1 + Math.random() * 3, r1() * 2.6, 0.04 + Math.random() * 0.05, 1.6 + Math.random()); } }
   }
-  duo.pal.root.visible && duo.pal.update(time, 0, duo.F.air, duo.F.v); sled.update(time, mode === "ride" ? P.rate / TURN : 0, P.air, mode === "ride" ? P.v : 0); cam.updateMatrixWorld(); fx.update(real, cam.position, time); { const w = mode === "ride" && !calm ? 12 * smooth(15, 36, P.v) : 0; wide = damp(wide, w, 2.5, real); cam.fov = (tall ? 78 : 62) + wide; cam.updateProjectionMatrix(); fx.u.wind.value = mode === "ride" && !calm ? clamp(show.rush, 0, 1) : 0; } if (mode === "ride" || (mode === "over" && !sled.bits)) sound.ride(P.v, P.fell && mode === "over" || P.air, clamp(P.rate / TURN + P.slip * 2.5, -1, 1), mode === "ride" ? Math.max(show.rush, P.draft * 0.3) : 0, P.ice); cam.updateMatrixWorld(); duo.tags(); props.draw();
+  duo.pal.root.visible && duo.pal.update(time, 0, duo.F.air, duo.F.v); sled.update(time, mode === "ride" ? P.rate / TURN : 0, P.air, mode === "ride" ? P.v : 0); cam.updateMatrixWorld(); fx.update(real, cam.position, time); { const w = mode === "ride" && !calm ? 12 * smooth(15, 36, P.v) : 0; wide = damp(wide, w, 2.5, real); cam.fov = (tall ? 78 : 62) + wide; cam.updateProjectionMatrix(); fx.u.wind.value = mode === "ride" && !calm ? clamp(show.rush, 0, 1) : 0; } if (mode === "ride" || (mode === "over" && !sled.bits)) sound.ride(P.v, P.fell && mode === "over" || P.air, clamp(P.rate / TURN + P.slip * 2.5, -1, 1), mode === "ride" ? Math.max(show.rush, P.draft * 0.3) : 0, P.ice); cam.updateMatrixWorld(); duo.tags(); shine(time, mode === "over" && duo.filming ? { x: duo.F.x, y: duo.F.y, s: duo.F.s, yaw: -duo.pal.root.rotation.y } : P, here, props, run.fires); props.draw();
 }
 // In front, you have a mirror to see your friend behind you.
 const glass = new THREE.WebGLRenderTarget(480, 200, { samples: 2 }), rear = new THREE.PerspectiveCamera(40, 2.4, 0.3, 500), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), pane = new THREE.Scene(), PW = new THREE.Vector4(); { const g = new THREE.PlaneGeometry(2, 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); const rim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color().setStyle("#17191f", THREE.LinearSRGBColorSpace), depthTest: false })), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glass.texture, depthTest: false })); m.scale.set(0.975, 0.945, 1); m.renderOrder = 1; pane.add(rim, m); }
@@ -215,5 +217,5 @@ addEventListener("blur", () => { keys.clear(); tips.clear(); input.x = 0; duo.he
 let pad = false, padX = false; setInterval(() => { const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!p) return; const x = (p.buttons[15]?.pressed ? 1 : 0) - (p.buttons[14]?.pressed ? 1 : 0) || (Math.abs(p.axes[0]) > 0.18 ? p.axes[0] : 0); if (x || padX) input.x = x; padX = !!x; const b = p.buttons[0]?.pressed; if (b && !pad) { if (mode === "ride") hop(); else if (mode === "pause") pause(false); else if (ready()) play(); } pad = b; }, 10);
 function ui() { document.body.className = mode; $("over").inert = mode !== "over"; } function mute() { save.sound = sound.toggle(); keep(); $("mute").setAttribute("aria-pressed", !save.sound); if (mode === "title" && save.sound) { sound.start(); } } $("mute").onclick = mute; $("hold").onclick = () => pause(true); $("resume").onclick = () => pause(false); $("menu").onclick = home; $("play").onclick = (e) => { if (e.detail === 0 && ready()) play(); }; $("again").onclick = (e) => { if (e.detail === 0 && ready()) play(); };
 sound.toggle(save.sound); $("mute").setAttribute("aria-pressed", !save.sound); addEventListener("keydown", () => { if (mode === "title") { sound.start(); } }, { once: true }); addEventListener("pointermove", () => { if (mode === "title" && navigator.userActivation?.hasBeenActive) { sound.start(); } }, { once: true });
-if (debug) window.game = { lakeAt, risky, curl, middle, bend, TURN, revive, sound, stall, daily, ghost, duo, P, run, props, sled, fx, cam, scene, R, step, draw, play, begin, title, crash, input, save, sections, snow, ground, ring, past, shelf, wallAt, ledgeWay, size, get plain() { return plain; }, get ratio() { return ratio; }, get mode() { return mode; }, set auto(v) { auto = v; }, set slide(v) { slide = v; } };
+if (debug) window.game = { clock, lakeAt, risky, curl, middle, bend, TURN, revive, sound, stall, daily, ghost, duo, P, run, props, sled, fx, cam, scene, R, step, draw, play, begin, title, crash, input, save, sections, snow, ground, ring, past, shelf, wallAt, ledgeWay, size, get plain() { return plain; }, get ratio() { return ratio; }, get mode() { return mode; }, set auto(v) { auto = v; }, set slide(v) { slide = v; } };
 Promise.race([document.fonts ? document.fonts.load('800 40px "Open Sans"') : 0, new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {}).then(() => { title(); document.body.dataset.ready = 1; sound.warm(); if (!/[?&]still/.test(location.search)) requestAnimationFrame((t) => { last = t; frame(t); }); });

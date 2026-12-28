@@ -5,7 +5,9 @@ import { check, plain, renderer, crowd } from "./gfx.js";
 import { CELL, inside, level, sections, shelf, valley, wallAt } from "./hill.js";
 import { FROM, GATES, GROUPS, HALF, LIST, PIT, POND, TO } from "./exhibits.js";
 import { NARROW, arrow, line, pad, rail } from "./race.js";
-import { Tris, facet, facing, join, material } from "./paint.js";
+import { Tris, facet, facing, join, material, rgb } from "./paint.js";
+import { clock, shine } from "./night.js";
+import { light, sparks } from "./fire.js";
 import { ICE, cracks } from "./lake.js";
 import { Props } from "./models.js";
 import { Sled } from "./sled.js";
@@ -19,7 +21,7 @@ const $ = (id) => document.getElementById(id), debug = /[?&]debug/.test(location
 const BACK = 3, GRAV = 9.9, LIFT = 6.7, BOOST = 18, MID = (FROM + TO) / 2; // BACK: seconds until a broken fence stands again
 let save = { best: 0, plays: 0, sound: true, skin: "plank" }; try { Object.assign(save, JSON.parse(localStorage.getItem("sled-hill"))); } catch { /* private window */ }
 const R = renderer($("view"), debug); R.outputColorSpace = THREE.LinearSRGBColorSpace;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene), mat = material(THREE.DoubleSide); cam.rotation.order = "YXZ"; scene.onBeforeRender = (r, s, c) => facing(c); sky(scene);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.1, 600), props = new Props(scene), run = new Run(scene, props), sled = new Sled(scene), fx = new Fx(scene), mat = material(THREE.DoubleSide); cam.rotation.order = "YXZ"; scene.onBeforeRender = (r, s, c) => facing(c); sky(scene); light(R);
 let ratio = Math.min(devicePixelRatio || 1, plain ? 1.5 : 2); function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 78 : 62; cam.updateProjectionMatrix(); } addEventListener("resize", size); size();
 
 /* ---------- the room ---------- */
@@ -39,7 +41,7 @@ const onPond = (x, s, more = 0) => { const u = (x - POND[0]) / (POND[2] - more),
 }
 
 /* ---------- what stands in it ---------- */
-const gates = [], pets = [], sleds = [], gifts = [], puffs = [], fires = [], islands = []; let ball, bridge, strip, best, time = 0;
+const gates = [], pets = [], sleds = [], gifts = [], puffs = [], fires = [], islands = []; let ball, bridge, strip, best, time = 0; const EMBER = rgb("lit:#ffab4d"); props.every = true;
 // A fence that stands again a little after you have been through it.
 function gate(x, s, o = {}) { const k = o.k || 1, g = { x, s, o, k, back: 0 }; run.bar("fence", x, s, 1.55 * k, 1.05 * k, o); g.solid = run.solid.at(-1); gates.push(g); }
 const add = {
@@ -137,7 +139,7 @@ function live(real) {
   for (const g of gates) { if (!g.solid && time > g.back && Math.hypot(P.x - g.x, P.s - g.s) > 3.5) { run.bar("fence", g.x, g.s, 1.55 * g.k, 1.05 * g.k, g.o); g.solid = run.solid.at(-1); g.grow = 0; } if (g.grow < 1 && g.solid) { g.grow = Math.min(1, g.grow + real * 4); g.solid.it.k = g.k * lerp(0.2, 1, smooth(0, 1, g.grow)); props.touch(g.solid.it); } }
   for (const g of gifts) { if (g.it) { g.it.ry += real * 1.4; props.touch(g.it); if (Math.hypot(P.x - g.x, P.s - g.s) < 1.5 && P.y < 1.4) { props.drop(g.it); g.it = null; g.back = time + BACK; sound.gift(); if (g.kind === "giftB") fx.blue({ x: g.x, y: 0, s: g.s }); } } else if (time > g.back && Math.hypot(P.x - g.x, P.s - g.s) > 2.5) g.it = props.add(g.kind, g.x, 0, g.s, { k: 1.1 }); }
   { const b = ball, x = LIST.find((e) => e.make === "roll").at[0]; b.x += b.v * real; if (Math.abs(b.x - x) > 5) { b.x = x + Math.sign(b.v) * 5; b.v *= -1; } b.it.x = b.solid.x = b.x; b.it.rz -= b.v * real; props.touch(b.it); }
-  for (const f of fires) { f.k = 1 + Math.sin(time * 13 + f.s) * 0.07; f.ry += real * 1.5; props.touch(f); }
+  sparks(fires, real, P.s, fx, EMBER);
   const close = (o, d) => Math.hypot(P.x - o.x, P.s - o.s) < d;
   for (const a of pets) if (close(a, 90)) a.o.position.y = MOVE[a.k](a.o, a.bits[0], time + a.x, 0, false, a.bits[1]) || 0; for (const { q, x, s } of sleds) if (close({ x, s }, 90)) q.update(time, 0, false, 0);
   for (const p of puffs) if (close(p, 60) && (p.t += real) > (p.how === "blue" ? 0.9 : 0.03)) { p.t = 0; if (p.how === "blue") fx.blue({ x: p.x, y: 0.4, s: p.s }); else fx[p.how](p.x + r1() * 0.3, 0.2, -p.s + r1() * 0.3, r1() * 1.6, 4 + Math.random() * 3, r1() * 1.6, 0.04 + Math.random() * 0.06, 1.1 + Math.random() * 0.6); }
@@ -156,7 +158,7 @@ function step(real) {
   bumpV += (-bump * 150 - bumpV * 15) * real; bump = clamp(bump + bumpV * real, -0.4, 0.4); P.look = damp(P.look, P.yaw, 8, real); P.tip = damp(P.tip, calm ? 0 : -0.09 * P.rate * smooth(3, 18, P.v), 10, real); const f = view.far; q4.setFromEuler(aim.set(P.pitch * 0.6, -P.look + view.x, 0)); up.set(0, 1, 0); back.set(0, 0, 1).applyQuaternion(q4); eye.copy(sled.root.position).addScaledVector(up, 1.5 + bump * 0.75 + f * 0.42).addScaledVector(back, 1.45 + f); q4.multiply(q5.setFromEuler(aim.set(-0.08 + bump * 0.14 - Math.min(f, 6) * 0.03 + view.y, 0, P.tip))); eye.y = Math.max(eye.y, 0.3); cam.position.copy(eye); cam.quaternion.copy(q4); cam.updateMatrixWorld();
   sled.update(time, P.rate / 2.8, P.air, P.v); fx.update(real, cam.position, time); if (P.v > 1 || P.air) sound.ride(P.v, P.air, clamp(P.rate / 2.8 + P.side * 0.06, -1, 1) * smooth(1, 8, P.v), 0, P.ice); else sound.quiet();
   signs.forEach((o, i) => { const a = Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z); o.rotation.y = a; o.visible = o.position.distanceTo(cam.position) < 170; boards.put(i, spin.makeRotationY(a).setPosition(o.position)); }); boards.show(signs.length);
-  label(); props.draw();
+  label(); shine(time, P, P.s, props, fires); props.draw();
 }
 let last = 0, raw = 0, cnt = 0; const draw = () => R.render(scene, cam);
 function frame(now) { requestAnimationFrame(frame); const gap = (now - last) / 1000; last = now; raw += gap; cnt++; if (raw > 1.5) { if (!document.hidden && cnt / raw < 45 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.82); size(); } raw = cnt = 0; } step(clamp(gap, 0.001, 0.05)); draw(); check(R); }
@@ -168,14 +170,16 @@ for (const [k, name] of Object.entries(GROUPS)) { const h = document.createEleme
 // Only the codes are searched, not the names.
 function sift() { const t = code.value.trim().toLowerCase(); for (const d of list.querySelectorAll("div")) { let n = 0; for (const b of d.children) { b.hidden = !b.firstChild.textContent.toLowerCase().includes(t); n += !b.hidden; } d.hidden = d.previousSibling.hidden = !n; } } code.oninput = sift;
 $("find").querySelector("form").onsubmit = (e) => { e.preventDefault(); const c = code.value.trim().toUpperCase(); if (LIST.some((e) => e.code === c)) return go(c); const first = [...list.querySelectorAll("div button")].find((b) => !b.hidden); if (code.value.trim() && first) first.click(); };
+// It is always day in here, or always night, so you can look at things for as long as you like. At night every tree has its lights on.
+function hours(night = clock.hold !== 0.7) { clock.hold = night ? 0.7 : 0.2; $("hour").textContent = night ? "Make it day" : "Make it night"; $("hour").blur(); } clock.hold ??= 0.2; if (clock.hold === 0.7) hours(true); $("hour").onclick = () => hours();
 $("open").onclick = () => open(true); $("shut").onclick = () => open(false); $("back").onclick = leave;
 let loud = save.sound; const say = () => { sound.toggle(loud); $("mute").textContent = loud ? "Sound off" : "Sound on"; }; say(); $("mute").onclick = () => { loud = !loud; say(); $("mute").blur(); };
-addEventListener("keydown", (e) => { if (e.code === "F9") { e.preventDefault(); return leave(); } if (e.altKey || e.ctrlKey || e.metaKey) return; if (!$("find").hidden) { if (e.code === "Escape") open(false); return; } if (/^Arrow|^Space$/.test(e.code)) e.preventDefault(); if (e.repeat) return; sound.start(); keys.add(e.code); steer(); if (e.code === "Space") jump(); if (e.code === "KeyF") { e.preventDefault(); open(true); } if (/^Digit[1-6]$/.test(e.code)) mine(SKINS[e.code[5] - 1]); });
+addEventListener("keydown", (e) => { if (e.code === "F9") { e.preventDefault(); return leave(); } if (e.altKey || e.ctrlKey || e.metaKey) return; if (!$("find").hidden) { if (e.code === "Escape") open(false); return; } if (/^Arrow|^Space$/.test(e.code)) e.preventDefault(); if (e.repeat) return; sound.start(); keys.add(e.code); steer(); if (e.code === "Space") jump(); if (e.code === "KeyF") { e.preventDefault(); open(true); } if (e.code === "KeyN") hours(); if (/^Digit[1-6]$/.test(e.code)) mine(SKINS[e.code[5] - 1]); });
 addEventListener("keyup", (e) => { keys.delete(e.code); steer(); }); addEventListener("blur", () => { keys.clear(); steer(); });
 // Mouse: drag to look round. Finger: drag to ride, a tap or a second finger jumps.
 let grab = null; const cv = $("view"); cv.addEventListener("pointerdown", (e) => { sound.start(); if (grab) { jump(); return; } grab = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), touch: e.pointerType === "touch" }; cv.setPointerCapture(e.pointerId); view.held = !grab.touch; });
 cv.addEventListener("pointermove", (e) => { if (e.pointerId !== grab?.id) return; if (grab.touch) { const d = (v) => (Math.abs(v) < 0.12 ? 0 : clamp(v, -1, 1)); input.x = d((e.clientX - grab.x0) / 70); input.y = d((grab.y0 - e.clientY) / 70); } else { view.x -= (e.clientX - grab.x) * 0.005; view.y = clamp(view.y - (e.clientY - grab.y) * 0.004, -0.9, 0.9); } grab.x = e.clientX; grab.y = e.clientY; });
 for (const k of ["pointerup", "pointercancel"]) cv.addEventListener(k, (e) => { sound.wake(); if (e.pointerId !== grab?.id) return; if (grab.touch && performance.now() - grab.at < 250 && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 12) jump(); grab = null; view.held = false; steer(); });
 cv.addEventListener("wheel", (e) => { e.preventDefault(); view.far = clamp(view.far + e.deltaY * 0.01, 0, 14); }, { passive: false });
-if (debug) window.room = { P, LIST, input, view, run, gates, gifts, islands, pets, sleds, signs, scene, cam, props, fx, step, draw, visit, floor, jump, sled, bridge, get here() { return here?.code; } };
+if (debug) window.room = { clock, P, LIST, input, view, run, gates, gifts, islands, pets, sleds, signs, scene, cam, props, fx, step, draw, visit, floor, jump, sled, bridge, get here() { return here?.code; } };
 (document.fonts ? document.fonts.load('800 40px "Open Sans"') : Promise.resolve()).catch(() => {}).then(() => { write(); best(save); step(0.001); document.body.dataset.ready = 1; sound.warm(); if (!/[?&]still/.test(location.search)) requestAnimationFrame((t) => { last = t; frame(t); }); });

@@ -10,6 +10,7 @@
     "duo": "node scripts/duo.mjs",
     "daily": "node scripts/daily.mjs",
     "room": "node scripts/room.mjs all && node scripts/room.mjs ride && node scripts/room.mjs doors",
+    "night": "node scripts/night.mjs",
     "lake": "node scripts/lake.mjs often && node scripts/lake.mjs feel",
     "ghost": "node scripts/ghost.mjs",
     "rocks": "node scripts/rocks.mjs",
