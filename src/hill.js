@@ -3,7 +3,7 @@ import { clamp, lerp, smooth } from "./util.js";
 export let WALL = 27; export const CELL = 2.5, WIDE = 27, valley = (w) => { WALL = w; }; // WALL: half the width of the valley, less in a race
 export const sections = []; // { a, b, y, drop, run, void: [from, to], floes }
 export const LEAN = 0.125;
-// The premium worlds: { a, b, kind }. On the first metres after either end the old and the new are mixed; which of the two something belongs to depends only on where it is.
+// The worlds: { a, b, kind }. On the first metres after either end the old and the new are mixed; which of the two something belongs to depends only on where it is.
 export const worlds = []; export function worldOf(x, s) { for (const w of worlds) if (s > w.a && s < w.b + 30) { const h = Math.sin(x * 12.9898 + s * 78.233) * 43758.5453, r = h - Math.floor(h); if (s < w.a + 30) return r < (s - w.a) / 30 ? w.kind : null; if (s > w.b) return r > (s - w.b) / 30 ? w.kind : null; return w.kind; } return null; }
 // The speed the hill lets you reach, which grows the further you get.
 export const pace = (s) => lerp(25, 36, smooth(0, 3500, s));

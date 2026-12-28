@@ -1,6 +1,7 @@
+import { MANY } from "./wilds.js";
 import * as THREE from "three"; import { crowd } from "./gfx.js";
 import { Tris, facet, join, material } from "./paint.js";
-import { lerp, rng } from "./util.js"; import { worldOf } from "./hill.js"; import { OWNER, skin } from "./skins.js";
+import { lerp, rng } from "./util.js"; import { worldOf } from "./hill.js"; import { OWNER, kindsOf, skin } from "./skins.js";
 const PI = Math.PI, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n, 1), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 
 function trunk(t, r, h, R, n = 6, hue = "bark") { const ring = (y, k, j) => Array.from({ length: n }, (_, i) => { const a = (i / n) * PI * 2, q = k * (1 + (j ? R.range(-0.28, 0.34) : 0)); return [Math.cos(a) * q, y + (j ? R.range(-0.05, 0.05) : 0), Math.sin(a) * q]; }), A = ring(-0.3, r * 2.1, 1), B = ring(h * 0.28, r * 1.1), C = ring(h, r * 0.95); for (const [p, q] of [[A, B], [B, C]]) for (let i = 0; i < n; i++) { const j = (i + 1) % n; t.quad(p[i], q[i], q[j], p[j], hue, R() < 0.5 ? hue : "bark2"); } return C; }
@@ -77,8 +78,10 @@ export class Props {
     this.pools = {}; this.S = S; this.mat = m; for (const [k, [g, n, mat]] of Object.entries(S)) { this.pools[k] = { o: crowd(scene, g, mat, n * 4), list: [] }; }
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.sc = new THREE.Vector3(); this.dirty = new Set();
   }
-  // In a premium world everything has another shape. Those are only made once somebody gets there.
-  pool(world, kind) { const key = world + ":" + kind; if (!this.pools[key]) this.pools[key] = { o: crowd(this.scene, skin(world, kind, this.S[kind]?.[0]), this.mat, (this.S[kind]?.[1] || 40) * (kind === "icicle" ? 6 : 3)), list: [] }; return key; }
+  // In a world everything has another shape. Those are only made once somebody gets there.
+  pool(world, kind) { const key = world + ":" + kind; if (!this.pools[key]) this.pools[key] = { o: crowd(this.scene, skin(world, kind, this.S[kind]?.[0]), this.mat, (MANY[kind] || this.S[kind]?.[1] || 40) * (kind === "icicle" ? 6 : 3)), list: [] }; return key; }
+  // One more shape of the world that comes next, so that they are not all made at once when it appears.
+  warm(world) { const l = kindsOf(world), k = l.find((k) => !this.pools[world + ":" + k]); if (k) this.pool(world, k); }
   add(base, x, y, s, { ry = 0, rx = 0, rz = 0, k = 1 } = {}) { const world = base.startsWith("gift") ? null : OWNER[base] || worldOf(x, s), kind = world ? this.pool(world, base) : base, p = this.pools[kind], it = { kind, base, world, x, y, s, rx, ry, rz, k, on: true }; p.list.push(it); this.dirty.add(kind); return it; }
   drop(it) { it.on = false; const p = this.pools[it.kind]; p.list = p.list.filter((i) => i !== it); this.dirty.add(it.kind); }
   swap(it, kind) { this.drop(it); it.on = true; it.kind = kind; this.pools[kind].list.push(it); this.dirty.add(kind); }

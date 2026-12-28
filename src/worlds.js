@@ -1,7 +1,9 @@
-// The premium worlds. While you are in one, everything is different: the ground, the cliffs, the sky, what is in the air, the pull of gravity and every single obstacle (their shapes are in skins.js). Each also has stretches nobody else has.
-import { EDGE_OUT, WALL, lakeAt, land, profile, sectionAt, snow, worldOf, worlds } from "./hill.js";
+// The worlds. While you are in one, everything is different: the ground, the cliffs, the sky, what is in the air, the pull of gravity and every single obstacle (their shapes are in skins.js). Each also has stretches nobody else has.
+import { EDGE_OUT, WALL, lakeAt, land, past, profile, sectionAt, snow, worldOf, worlds } from "./hill.js";
 import { rgb } from "./paint.js";
 import { clamp, lerp, smooth } from "./util.js";
+import { WILDS, WILD_OWN } from "./wilds.js";
+import { env, free, mover, pads } from "./movers.js";
 export const FULL = 900, MELT = 30; // metres; MELT: how long it takes for one ground to break up into the next
 // sky: at the horizon, just over it, higher up, overhead. fog: its colour and where it starts and ends. wash: the colour of the light. ground: five colours for snow, snow, ice, ice, ice. rock: two. air: what floats about. pull and leap: gravity and how hard you jump, against 1 on the hill. glow: the portal.
 const plainLook = { sky: ["#ccd6c9", "#7894b3", "#566f95", "#37496b"], fog: "#a9b9c4", far: [150, 285], wash: [1, 1, 1], air: { hue: "#ffffff", fall: 1, blow: 0, size: 1, kind: 0 }, sea: 0, stars: 0, earth: 0, sun: 0, bow: 0, ear: 20000 };
@@ -12,6 +14,7 @@ export const WORLDS = {
   sea: { name: "Under the sea", glow: "#5ff0ff", ground: ["#efdfc0", "#f7e9cd", "#e5d2ae", "#ebdab8", "#dcc79f"], rock: ["#6d7fa8", "#5c6c95"], pit: "#0b3558", spray: ["#d9f6ff", "#aeeaff", "#f3e5b4"], pull: 0.45, leap: 0.72, look: { sky: ["#1f86b4", "#2a9cc6", "#54c3dd", "#b9f3f4"], fog: "#1d7fad", far: [45, 190], wash: [0.8, 0.95, 1.02], air: { hue: "#e4fbff", fall: -1.6, blow: 0, size: 1.5, kind: 1 }, sea: 1, ear: 620 } },
   candy: { name: "Candy land", glow: "#ff6fb5", ground: ["#ffd3e6", "#ffdeed", "#ffc6df", "#ffcfe4", "#fbb9d6"], rock: ["#8a5236", "#76432b"], pit: "#6b3a22", spray: ["#ffffff", "#ffc6df", "#fff2a8"], look: { sky: ["#fff0d8", "#ffc9e2", "#c9b6f2", "#8fc7f5"], fog: "#ffd9e6", far: [150, 290], wash: [1.03, 0.98, 1.0], air: { hue: "#ffffff", fall: 0.7, blow: 0.6, size: 1.1, kind: 3 }, bow: 1 } },
   cave: { name: "Crystal cave", glow: "#b48cff", ground: ["#dff3ff", "#cfe9fb", "#c3e2f8", "#eaf8ff", "#b5d6f1"], rock: ["#6f86b8", "#5f75a6"], pit: "#1c2550", spray: ["#d9f8fc", "#c9a4ff", "#aee2ee"], look: {} },
+  ...WILDS,
 };
 const parsed = (l) => ({ ...l, sky: l.sky.map(rgb), fog: rgb(l.fog), air: { ...l.air, hue: rgb(l.air.hue) } }), PLAIN = parsed(plainLook); PLAIN.k = 0;
 for (const w of Object.values(WORLDS)) { w.look = parsed({ ...plainLook, ...w.look }); w.cloud = w.spray.map(rgb); w.shine = ["lit:" + w.glow, w.glow, "lit:#ffffff"].map(rgb); }
@@ -19,7 +22,7 @@ for (const w of Object.values(WORLDS)) { w.look = parsed({ ...plainLook, ...w.lo
 const HERE = { pull: 1, leap: 1, air: 1 }; export const force = (s) => { const w = worlds.find((w) => s > w.a + MELT / 2 && s < w.b + MELT / 2), q = w && WORLDS[w.kind]; return q?.pull ? (q.force ??= { pull: q.pull, leap: q.leap, air: q.leap / q.pull }) : HERE; };
 // ---- colours of the ground: every triangle decides for itself on the way from one world to the next.
 const PLACE = { snow: 0, "#f1feff": 1, ice: 2, "#d7f6ff": 3, ice2: 4 };
-export function paintGround(hue, x, s) { const k = worldOf(x, s); if (!k) return hue; const w = WORLDS[k]; if (hue === "rock") return w.rock[0]; if (hue === "rock2") return w.rock[1]; if (hue === "#3a4058") return w.pit; const i = PLACE[hue]; return i === undefined ? hue : w.ground[i]; }
+export function paintGround(hue, x, s) { const k = worldOf(x, s); if (!k) return hue; const w = WORLDS[k]; if (hue === "rock") return w.rock[0]; if (hue === "rock2") return w.rock[1]; if (hue === "#3a4058") return w.pit; const i = PLACE[hue]; return i === undefined ? hue : w.top && past(x, s) > 0.6 ? w.top[i] : w.pave?.(x, s, i) || w.ground[i]; }
 // ---- the look: sky, fog and light, blended as you come through a portal.
 const BLEND = ["sea", "stars", "earth", "sun", "bow"]; export function mixLook(s) {
   let w = null, k = 0; for (const q of worlds) { const t = smooth(q.a - 45, q.a + 26, s) * (1 - smooth(q.b - 6, q.b + 60, s)); if (t > k) { k = t; w = q; } } if (!w) return PLAIN;
@@ -29,13 +32,8 @@ const BLEND = ["sea", "stars", "earth", "sun", "bow"]; export function mixLook(s
 const DROPS = ["#dff8ff", "#a9e6f0", "#7fd0dd"].map(rgb), MUD = ["#6f3f27", "#824c30", "#9a5f3e"].map(rgb); export function spill(x, s) { const k = worldOf(x, s); return !k ? null : wet(x, s) ? DROPS : sectionAt(s).lava && lakeAt(x, s) ? MUD : WORLDS[k].cloud; }
 
 // ---- stretches of their own. q: this part of the hill, a to b, R: chance, hard: 0 to 1, g: gaps that get tighter
-const env = (t, L, i = 26, o = 34) => smooth(0, i, t) * (1 - smooth(L - o, L - 8, t)), free = (run, x, s, r) => !run.solid.some((o) => Math.abs(o.s - s) < 9 && Math.hypot(o.x - x, o.s - s) < (o.half || o.deck?.a || o.r) + r);
-// Something that moves: f gets the time and says where it is; the obstacle moves along.
-function mover(run, kind, x, s, f, o = {}) { const it = run.put(kind, x, s, { ry: 0, ...o }), solid = run.solid.at(-1); const m = { it, o: solid, s, x, y: it.y, high: solid.top - it.y, t: run.R.range(0, 40), f }; run.movers.push(m); return m; }
-// Something soft that throws you up when you come down on it or ride over it.
-export function soft(run, kind, x, s, k = 1, toss = 1) { const it = run.put(kind, x, s, { k, ry: 0 }), o = run.solid.at(-1); o.toss = toss; o.it = it; run.lanes.push({ x, a: s - 16, b: s + 64, room: 2.4 }); return o; }
-const pads = (run, kind, a, b, n, toss) => { const R = run.R; for (let i = 0; i < n; i++) { const s = lerp(a + 22, b - 30, (i + 0.5) / n) + R.range(-4, 4), x = clamp(run.clear(s) + (i % 3 ? R.pick([-1, 1]) * R.range(4.5, 11) : 0), 5 - WALL, WALL - 5); if (free(run, x, s, 3.2)) soft(run, kind, x, s, R.range(0.9, 1.15), toss); } };
 export const OWN = {
+  ...WILD_OWN,
   desert: [
     { name: "dunes", long: 180, lay(run, q, a, b, R, hard, g) { const L = b - a; q.shape = (x, s) => { const t = s - a; return 1.55 * env(t, L) * (1 - Math.cos((t * 6.283) / 44 + 0.5 * Math.sin(x * 0.09 + a))) * (1 - smooth(WALL - 9, WALL - 1, Math.abs(x))); }; run.field(["pineA", "pineB", "stumpA", "pineC", "stumpB", "manA"], a + 14, b, g(8.6), { room: 2.6, lo: 0.8, hi: 1.2 }); } },
     { name: "ruins", long: 150, lay(run, q, a, b, R, hard, g) { for (let i = 0; i < 3; i++) { const s = a + 34 + i * 38, x = run.clear(s) + R.range(-1, 1); run.bar("fallen", x, s, 2.3, 1.05, { ry: 0, hop: true }); for (const k of [-1, 1]) { const X = x + k * R.range(6, 9); if (Math.abs(X) < WALL - 3 && free(run, X, s, 2)) run.put("pillarC", X, s, { ry: 0 }); } } run.field(["pillarC", "manB", "barrel", "stumpB", "rockA", "pineB"], a + 14, b, g(7.4), { room: 2.4 }); } },
@@ -65,11 +63,14 @@ export const OWN = {
 const time = (t, off) => t + off;
 // What the ground is made of in those stretches, where it isn't just the ground.
 const CHOC = ["#6f3f27", "#7a462c", "#653722", "#824c30", "#744229"].map(rgb), WATER = ["#3aa6b5", "#45b3bf", "#329aac", "#58c1c8"].map(rgb), DUST = ["#9da1b1", "#a6aab9", "#9296a7"].map(rgb);
-export function ownTone(x, s, h) { const q = sectionAt(s); if (q.river && s > q.river[0] && s < q.river[1] && Math.abs(x - q.mid(s)) < q.half) return WATER[Math.floor(h * 4)]; if (q.craters && q.craters.some((c) => Math.hypot(x - c.x, s - c.s) < c.r * 0.62)) return DUST[Math.floor(h * 3)]; return null; }
+export function ownTone(x, s, h) { const q = sectionAt(s); if (q.river && s > q.river[0] && s < q.river[1] && Math.abs(x - q.mid(s)) < q.half) return WATER[Math.floor(h * 4)]; if (q.hot) { for (const [p, r] of q.hot) if (s > p && s < r) return LAVA[Math.floor(h * 4)]; } if (q.pond && s > q.pond[0] && s < q.pond[1] && Math.abs(x) < shore(s)) return LAGOON[Math.floor(h * 4)]; if (q.road && s > q.a + 12 && s < q.b - 4 && Math.abs(x - q.line(s)) < q.road) return ROAD[Math.floor(h * 4)]; if (q.craters && q.craters.some((c) => Math.hypot(x - c.x, s - c.s) < c.r * 0.62)) return DUST[Math.floor(h * 3)]; return null; }
+const LAVA = ["lit:#ff7a1f", "lit:#ff5f14", "lit:#ff9a35", "lit:#ffb84d"].map(rgb), LAGOON = ["#3fc3dc", "#4fcfe4", "#35b4d0", "#63d9ea"].map(rgb), ROAD = ["#5d6578", "#646c80", "#565e70", "#606879"].map(rgb), shore = (s) => WALL - 6.5 + Math.sin(s * 0.13) * 1.2;
+// Lava: only from the air.
+export const hot = (x, s) => past(x, s) < 1 && !!sectionAt(s).hot?.some(([p, r]) => s > p + 1 && s < r - 1);
 export const chocolate = (h) => CHOC[Math.floor(h * 5)];
-export const wet = (x, s) => { const q = sectionAt(s); return !!q.river && s > q.river[0] && s < q.river[1] && Math.abs(x - q.mid(s)) < q.half - 0.6; };
+export const wet = (x, s) => { const q = sectionAt(s); return (!!q.pond && s > q.pond[0] && s < q.pond[1] && Math.abs(x) < shore(s) - 0.6) || !!q.river && s > q.river[0] && s < q.river[1] && Math.abs(x - q.mid(s)) < q.half - 0.6; };
 // Everything that moves, a moment later.
-export function move(run, s, dt) { for (const m of run.movers) { if (m.s > s + 170 || m.s < s - 30) continue; m.t += dt; const x = m.x; m.f(m, m.t); m.v = dt ? (m.x - x) / dt : 0; const { it, o } = m; it.x = o.x = m.x; it.y = land(m.x, m.s) + (m.up || 0); if (m.ry !== undefined) it.ry = m.ry + (m.wag || 0); if (m.rz !== undefined) it.rz = m.rz; if (m.k) it.k = m.k; o.top = it.y + m.high; o.low = m.up > 0.9 ? it.y - 0.9 : undefined; run.props.touch(it); } }
+export function move(run, s, dt) { for (const m of run.movers) { if (m.far ? s < m.far[0] || s > m.far[1] : m.s > s + 170 || m.s < s - 30) continue; m.t += dt; const x = m.x; m.f(m, m.t, m.s - s, s); m.v = dt ? (m.x - x) / dt : 0; const { it, o } = m; it.x = m.x; if (!m.keep) o.x = m.x; it.s = o.s = m.s; it.y = m.abs ?? (m.low ? snow : land)(m.x, m.s) + (m.up || 0); if (m.rx !== undefined) it.rx = m.rx; if (m.ry !== undefined) it.ry = m.ry + (m.wag || 0); if (m.rz !== undefined) it.rz = m.rz; if (m.k) it.k = m.k; o.top = m.off ? -1e9 : m.top ?? it.y + m.high; if (!m.keep) o.low = m.up > 0.9 || m.abs !== undefined ? it.y - 0.9 : undefined; run.props.touch(it); } }
 // The portal: a ring of rock from cliff to cliff, glowing on the inside.
 export function portal(t, w, at, H) {
   const y = profile(at) - 2, N = 34, W = WALL + EDGE_OUT + 2, high = 30, glow = "lit:" + WORLDS[w.kind].glow, [r1, r2] = WORLDS[w.kind].rock, ring = (i) => { const a = Math.PI * (i / N), c = Math.cos(a), e = Math.sin(a), cx = -c * W, cy = y + e * high, R = 2.6 + H(i, at | 0, 90) * 1.2, nx = -c * 0.8, ny = e; const at4 = (o, z) => [cx + nx * o, cy + ny * o, -at + z]; return [at4(-0.9, 1.5), at4(-0.9, -1.5), at4(R * 0.6, -R), at4(R * 1.25, H(i, 3, 91) * 0.5), at4(R * 0.6, R)]; };

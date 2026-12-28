@@ -60,7 +60,7 @@ export function furnish(t, q, a, b, H) {
   if (q.strings) for (const { s, at, y } of q.strings) if (s >= a && s < b) { const N = 11, P = (i) => { const u = i / N; return [lerp(at[0], at[1], u), lerp(y[0], y[1], u) - 2.6 * u * (1 - u), -s]; }, C = ["lit:#ffd45e", "lit:#ff7a5c", "lit:#7fe08a", "lit:#79c4ff"]; for (let i = 0; i < N; i++) { const [p, r] = [P(i), P(i + 1)], up = (v, d) => [v[0], v[1] + d, v[2]]; t.quad(up(p, -0.025), up(r, -0.025), up(r, 0.025), up(p, 0.025), "coal"); if (i) { const z = 0.15, [x, h, w] = up(p, -0.17), c = C[(i + Math.round(s)) % 4], T = [x, h + z, w], B = [x, h - z * 1.4, w], ring = [[x - z, h, w], [x, h, w + z], [x + z, h, w], [x, h, w - z]]; for (let n = 0; n < 4; n++) { t.tri(T, ring[n], ring[(n + 1) % 4], c); t.tri(B, ring[(n + 1) % 4], ring[n], c); } } } }
 }
 // How dark it is where you are, which cave is near, and the lights round you.
-export const nightAt = (run, s) => run.nights.reduce((m, n) => Math.max(m, smooth(n.a - DUSK, n.a + 10, s) * (1 - smooth(n.b - 10, n.b + DUSK, s))), 0);
+export const nightAt = (run, s) => run.nights.reduce((m, n) => Math.max(m, smooth(n.a - (n.dusk || DUSK), n.a + 10, s) * (1 - smooth(n.b - 10, n.b + (n.dusk || DUSK), s))), 0);
 export const caveAt = (run, s) => run.caves.reduce((m, c) => Math.max(m, smooth(c.a - 2, c.a + 12, s) * (1 - smooth(c.b - 12, c.b + 2, s))), 0);
 export function lights(run, s, time, x, y) {
   const night = (uni.uNight.value = nightAt(run, s)), c = run.caves.find((c) => c.b > s - 40); uni.uCave.value.set(c ? c.a : -1e6, c ? c.b : -1e6); let n = 0; const dim = Math.max(night, c ? smooth(c.a - 30, c.a, s) : 0);
