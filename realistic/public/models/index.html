@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Snowrider: model room</title>
+<meta name="theme-color" content="#1a2433">
+<style>
+@font-face { font-family: "Barlow"; src: url(../fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #1a2433; color-scheme: dark; }
+body { color: #fff; font: 600 16px/1.3 "Barlow", Arial, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+p, h1, h2 { margin: 0; } [hidden] { display: none !important; }
+button, input { font: inherit; color: #17191f; background: #f4f6fa; border: 0; border-radius: 10px; padding: 8px 16px; }
+button { cursor: pointer; } :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#here { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 32px); padding: 8px 20px; background: rgb(23 25 31 / .82); border-radius: 14px; pointer-events: none; }
+#here b { font-size: 40px; line-height: 1.1; color: #ffd9a0; } #here span { font-size: 18px; }
+#keys { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); padding: 8px 14px; font-size: 14px; line-height: 1.6; background: rgb(23 25 31 / .62); border-radius: 12px; pointer-events: none; }
+#top { position: fixed; right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); display: flex; gap: 10px; }
+#find { position: fixed; inset: 0; z-index: 2; overflow: auto; padding: 24px max(24px, calc(50% - 560px)); background: rgb(23 25 31 / .92); touch-action: pan-y; }
+#find form { display: flex; gap: 10px; margin-bottom: 8px; } #find input { flex: 0 1 260px; min-width: 0; background: #fff; text-transform: uppercase; } #find input::placeholder { text-transform: none; color: #6b7080; }
+#find h2 { margin: 20px 0 8px; font-size: 20px; } #list div { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+#list button { display: flex; gap: 10px; text-align: left; background: #323747; color: #fff; padding: 8px 12px; } #list button b { color: #ffd9a0; } #list button:hover { background: #454c61; }
+#nogl { display: none; position: fixed; inset: 0; place-content: center; padding: 24px; text-align: center; background: #1a2433; } [data-broken] #nogl { display: grid; } #nogl small { display: block; margin-top: 16px; font-size: 12px; }
+@media (pointer: coarse) { #keys { display: none; } #here b { font-size: 28px; } #here span { font-size: 15px; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Model room"></canvas>
+<p id="keys">W / S&ensp;push, brake and go back<br>A / D&ensp;turn (on the spot too)<br>Space&ensp;jump&emsp;Shift&ensp;faster<br>Drag&ensp;look round&emsp;Wheel&ensp;further away<br>1 to 6&ensp;change sled&emsp;F&ensp;find a model<br>N&ensp;day or night</p>
+<div id="top"><button type="button" id="open">Find</button><button type="button" id="hour">Make it night</button><button type="button" id="mute" aria-pressed="false">Sound off</button><button type="button" id="back">Back to the game</button></div>
+<p id="here" role="status" hidden><b></b><span></span></p>
+<section id="find" aria-label="Find a model" hidden><form><input id="code" autocomplete="off" spellcheck="false" placeholder="Code, like R205" aria-label="Model code"><button>Go</button><button type="button" id="shut">Close</button></form><div id="list"></div></section>
+<p id="nogl" role="alert">This page needs 3D graphics, and this browser has them switched off.</p>
+<script src="room.js"></script>
+</body>
+</html>
