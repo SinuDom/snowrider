@@ -1,0 +1,5 @@
+// Real screenshots, 1600 x 900: the autopilot rides, the game's own camera takes them. Usage: node scripts/screens.mjs <name> <seed> <hour> <animal> <metres ...>, saved as .shots/<name>-<metres>.png, twice as big
+import { close, errors, open } from "./lib.mjs"; const [name, seed, hour, animal, ...list] = process.argv.slice(2), p = await open({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
+await p.evaluate(([seed, hour, animal]) => { const g = game; g.clock.hold = hour; g.save.skin = "xmas"; g.sled.wear("xmas"); g.play(); g.begin(seed); g.sled.pet(animal); g.slide = 1; g.auto = true; for (const e of document.querySelectorAll("body *")) if (e.textContent.length < 60 && /to steer|to jump/.test(e.textContent)) e.style.visibility = "hidden"; /* the first run's help */ }, [+seed, +hour, animal]);
+for (const t of list) { console.log(await p.evaluate((t) => { const g = game; let k = 0; while (g.mode === "ride" && k++ < 6000 && g.P.s < t) g.step(1 / 60); g.draw(); return g.mode + " " + (g.P.s | 0); }, +t)); await p.screenshot({ path: `.shots/${name}-${t}.png` }); }
+console.log([...new Set(errors)].join("\n")); await close();
