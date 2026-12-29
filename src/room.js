@@ -9,7 +9,7 @@ import { Tris, facet, facing, join, material, rgb } from "./paint.js";
 import { clock, shine } from "./night.js";
 import { light, sparks } from "./fire.js";
 import { ICE, cracks } from "./lake.js";
-import { GATE, Props } from "./models.js";
+import { Props } from "./models.js";
 import { Sled } from "./sled.js";
 import { Fx } from "./fx.js";
 import { blue } from "./ghost.js";
@@ -73,7 +73,7 @@ for (const e of LIST) {
   else if (e.kind === "gift" || e.kind === "giftB") gifts.push({ x, s, kind: e.kind, back: 0, it: props.add(e.kind, x, 0, s, { k: 1.1 }) });
   else if (e.kind === "double") { const it = props.add("double", x, -0.05, s); for (const [kind, k] of [["doubleA", -1], ["doubleB", 1]]) { const [a, b, h] = DECK[kind]; run.solid.push({ kind, x, s: s + k * STEP, r: 3, top: it.y + h, it, deck: { a, b, lean: 0 } }); } }
   else if (e.kind === "post" || e.kind === "board") props.add(e.kind, x, e.kind === "post" ? 0.42 : 0.3, s);
-  else if (e.kind) { const it = run.put(e.kind, x, s, { ry: 0, ...(e.up ? { y: e.up } : {}) }); if (e.fan) props.add("fan", x, it.y + e.fan, s); if (e.kind === "gate") for (const k of [-1, 1]) run.solid.push({ kind: "gate", x: x + k * GATE, s, r: 0.36, top: 7.4 }); if (run.solid.at(-1).deck) run.solid.at(-1).deck.lean = 0; if (e.kind === "fire") fires.push(props.add("flames", x, 0, s)); }
+  else if (e.kind) { run.put(e.kind, x, s, { ry: 0 }); if (run.solid.at(-1).deck) run.solid.at(-1).deck.lean = 0; if (e.kind === "fire") fires.push(props.add("flames", x, 0, s)); }
 }
 for (const s of GATES) for (let i = -2; i <= 2; i++) gate(i * 3, s);
 
