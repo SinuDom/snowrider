@@ -57,10 +57,11 @@ node scripts/site-art.mjs    # pictures, staged in the real game
 python3 scripts/site.py path/to/site-folder   # needs Pillow
 ```
 
-The pictures for game pages, `site/cover.png` (800 × 800) and `site/header.png` (1600 × 600), are drawn twice as big and then made smaller:
+The pictures for game pages, `site/cover.png` (800 × 800), `site/header.png` (1600 × 600) and `site/icon.png` (512 × 512), are drawn bigger and then made smaller:
 
 ```
 node scripts/cover.mjs .shots/cover.png
+node scripts/icon.mjs .shots/icon.png
 node scripts/header.mjs .shots/header.png
 python3 scripts/header.py .shots/header.png site/header.png 0.5 0.55 0.08   # needs Pillow and numpy
 ```
