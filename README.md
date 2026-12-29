@@ -57,4 +57,11 @@ node scripts/site-art.mjs    # pictures, staged in the real game
 python3 scripts/site.py path/to/site-folder   # needs Pillow
 ```
 
+The pictures for game pages, `site/cover.png` (800 × 800) and `site/header.png` (1600 × 600), are drawn twice as big and then made smaller:
+
+```
+node scripts/cover.mjs .shots/cover.png
+node scripts/cover.mjs .shots/header.png penguin 0.478 "[1.65,0,4.4,-1.95,0.7,-1]" "[0.4,-0.67,-0.19]" 42 "[1.85,0,0.45,2.85]" 590,72,27 "[2.5,0,-4]" 1600,600 '[["pineC",-24,44,1.1,0],["pineB",-19,50,1,0],["pineA",-13,56,1,0]]'
+```
+
 That writes `media/sled-hill/`, `sled-hill/` and the homepage entry.
