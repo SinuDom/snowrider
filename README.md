@@ -62,6 +62,7 @@ The pictures for game pages, `site/cover.png` (800 × 800) and `site/header.png`
 ```
 node scripts/cover.mjs .shots/cover.png
 node scripts/header.mjs .shots/header.png
+python3 scripts/header.py .shots/header.png site/header.png 0.5 0.55 0.08   # needs Pillow and numpy
 ```
 
 That writes `media/sled-hill/`, `sled-hill/` and the homepage entry.
